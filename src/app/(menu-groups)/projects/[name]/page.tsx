@@ -90,7 +90,7 @@ export default function ProjectPage() {
           onClick={handleBack}
           className="px-6 py-2 text-xs font-bold uppercase tracking-widest border-2 border-black dark:border-white transition-all hover:-translate-y-1 hover:-translate-x-1 shadow-[4px_4px_0px_0px_rgba(0,0,0,1)] dark:shadow-[4px_4px_0px_0px_rgba(255,255,255,0.1)] active:translate-y-0 active:shadow-none bg-primary-light dark:bg-primary-dark"
         >
-          ← Back to Deck
+          Back to Deck
         </button>
         <div className="hidden md:block text-[10px] font-bold opacity-30 tracking-[0.5em] uppercase border-b-2 border-black/10 dark:border-white/10 pb-1">
           Archive // {name.toUpperCase()}
@@ -124,9 +124,12 @@ export default function ProjectPage() {
           {hasImages ? (
             <>
               <img
-                src={optimizeCloudinaryUrl(projectDetails.images[currentImage], {
-                  width: 1600,
-                })}
+                src={optimizeCloudinaryUrl(
+                  projectDetails.images[currentImage],
+                  {
+                    width: 1600,
+                  },
+                )}
                 alt={`${projectDetails.name} screenshot ${currentImage + 1} of ${projectDetails.images.length}`}
                 loading="lazy"
                 decoding="async"
@@ -136,24 +139,44 @@ export default function ProjectPage() {
               <div className="absolute inset-0 bg-[linear-gradient(transparent_50%,rgba(0,0,0,0.1)_50%)] bg-[length:100%_4px] pointer-events-none" />
 
               {projectDetails.images.length > 1 && (
-                <div className="absolute bottom-4 right-4 flex gap-2">
-                  {[0, 1].map((dir) => (
-                    <button
-                      key={dir}
-                      onClick={() =>
-                        setCurrentImage((prev) =>
-                          dir === 0
-                            ? (prev - 1 + projectDetails.images.length) %
-                              projectDetails.images.length
-                            : (prev + 1) % projectDetails.images.length,
-                        )
-                      }
-                      className="w-10 h-10 bg-primary-light dark:bg-primary-dark text-current border-2 border-black dark:border-white font-bold hover:bg-black hover:text-white dark:hover:bg-white dark:hover:text-black transition-all shadow-[3px_3px_0px_0px_rgba(0,0,0,1)] active:shadow-none active:translate-x-[2px] active:translate-y-[2px]"
-                    >
-                      {dir === 0 ? "←" : "→"}
-                    </button>
-                  ))}
-                </div>
+                <>
+                  <button
+                    onClick={() =>
+                      setCurrentImage(
+                        (prev) =>
+                          (prev - 1 + projectDetails.images.length) %
+                          projectDetails.images.length,
+                      )
+                    }
+                    aria-label="Previous image"
+                    className="absolute left-4 top-1/2 -translate-y-1/2 w-10 h-10 flex items-center justify-center bg-primary-light dark:bg-primary-dark text-current border-2 border-black dark:border-white font-bold hover:bg-black hover:text-white dark:hover:bg-white dark:hover:text-black transition-all shadow-[3px_3px_0px_0px_rgba(0,0,0,1)] active:shadow-none active:translate-x-[2px] active:translate-y-[2px] opacity-0 group-hover:opacity-100 md:opacity-100"
+                  >
+                    {"<"}
+                  </button>
+                  <button
+                    onClick={() =>
+                      setCurrentImage(
+                        (prev) => (prev + 1) % projectDetails.images.length,
+                      )
+                    }
+                    aria-label="Next image"
+                    className="absolute right-4 top-1/2 -translate-y-1/2 w-10 h-10 flex items-center justify-center bg-primary-light dark:bg-primary-dark text-current border-2 border-black dark:border-white font-bold hover:bg-black hover:text-white dark:hover:bg-white dark:hover:text-black transition-all shadow-[3px_3px_0px_0px_rgba(0,0,0,1)] active:shadow-none active:translate-x-[2px] active:translate-y-[2px] opacity-0 group-hover:opacity-100 md:opacity-100"
+                  >
+                    {">"}
+                  </button>
+                  <div className="absolute bottom-4 right-4 flex gap-1.5">
+                    {projectDetails.images.map((_, i) => (
+                      <span
+                        key={i}
+                        className={`w-2 h-2 border border-black dark:border-white ${
+                          i === currentImage
+                            ? "bg-black dark:bg-white"
+                            : "bg-transparent"
+                        }`}
+                      />
+                    ))}
+                  </div>
+                </>
               )}
             </>
           ) : (

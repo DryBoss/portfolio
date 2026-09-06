@@ -28,6 +28,7 @@ export default function ProjectModal() {
   const [show, setShow] = useState(false);
   const [loading, setLoading] = useState(true);
   const [isDarkMode, setIsDarkMode] = useState(false);
+  const [currentImage, setCurrentImage] = useState(0);
 
   useEffect(() => {
     const isDark =
@@ -42,6 +43,7 @@ export default function ProjectModal() {
   useEffect(() => {
     if (!name) return;
     setLoading(true);
+    setCurrentImage(0);
     fetch(`/api/projects/${encodeURIComponent(formatProjectName(name))}`)
       .then((res) => res.json())
       .then((data) => {
@@ -120,15 +122,57 @@ export default function ProjectModal() {
             {hasImages ? (
               <div className="relative group w-full aspect-video border-2 border-black dark:border-white shadow-[8px_8px_0px_0px_rgba(0,0,0,1)] dark:shadow-[8px_8px_0px_0px_rgba(255,255,255,0.05)] mb-12 bg-black overflow-hidden">
                 <img
-                  src={optimizeCloudinaryUrl(projectDetails.images[0], {
-                    width: 1200,
-                  })}
-                  alt={`${projectDetails.name} showcase`}
+                  src={optimizeCloudinaryUrl(
+                    projectDetails.images[currentImage],
+                    { width: 1200 },
+                  )}
+                  alt={`${projectDetails.name} screenshot ${currentImage + 1} of ${projectDetails.images.length}`}
                   loading="lazy"
                   decoding="async"
                   className="w-full h-full object-cover group-hover:scale-105 transition-transform duration-700"
                 />
                 <div className="absolute inset-0 bg-[linear-gradient(transparent_50%,rgba(0,0,0,0.1)_50%)] bg-[length:100%_4px] pointer-events-none" />
+
+                {projectDetails.images.length > 1 && (
+                  <>
+                    <button
+                      onClick={() =>
+                        setCurrentImage(
+                          (prev) =>
+                            (prev - 1 + projectDetails.images.length) %
+                            projectDetails.images.length,
+                        )
+                      }
+                      aria-label="Previous image"
+                      className="absolute left-4 top-1/2 -translate-y-1/2 w-10 h-10 flex items-center justify-center bg-primary-light dark:bg-primary-dark text-current border-2 border-black dark:border-white font-bold hover:bg-black hover:text-white dark:hover:bg-white dark:hover:text-black transition-all shadow-[3px_3px_0px_0px_rgba(0,0,0,1)] active:shadow-none active:translate-x-[2px] active:translate-y-[2px] opacity-0 group-hover:opacity-100 md:opacity-100"
+                    >
+                      {"<"}
+                    </button>
+                    <button
+                      onClick={() =>
+                        setCurrentImage(
+                          (prev) => (prev + 1) % projectDetails.images.length,
+                        )
+                      }
+                      aria-label="Next image"
+                      className="absolute right-4 top-1/2 -translate-y-1/2 w-10 h-10 flex items-center justify-center bg-primary-light dark:bg-primary-dark text-current border-2 border-black dark:border-white font-bold hover:bg-black hover:text-white dark:hover:bg-white dark:hover:text-black transition-all shadow-[3px_3px_0px_0px_rgba(0,0,0,1)] active:shadow-none active:translate-x-[2px] active:translate-y-[2px] opacity-0 group-hover:opacity-100 md:opacity-100"
+                    >
+                      {">"}
+                    </button>
+                    <div className="absolute bottom-4 right-4 flex gap-1.5">
+                      {projectDetails.images.map((_, i) => (
+                        <span
+                          key={i}
+                          className={`w-2 h-2 border border-black dark:border-white ${
+                            i === currentImage
+                              ? "bg-black dark:bg-white"
+                              : "bg-transparent"
+                          }`}
+                        />
+                      ))}
+                    </div>
+                  </>
+                )}
               </div>
             ) : (
               <div className="w-full py-20 mb-12 border-2 border-dashed border-black/10 dark:border-white/10 flex items-center justify-center opacity-30">
