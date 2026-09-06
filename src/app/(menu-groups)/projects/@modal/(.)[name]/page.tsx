@@ -2,6 +2,7 @@
 import { useParams, useRouter } from "next/navigation";
 import Link from "next/link";
 import { useEffect, useState } from "react";
+import { optimizeCloudinaryUrl } from "@/lib/cloudinary";
 
 function formatProjectName(slug: string) {
   if (!slug) return "";
@@ -100,14 +101,14 @@ export default function ProjectModal() {
           <div className="flex-1 overflow-y-auto custom-scrollbar p-6 md:p-12 relative">
             {/* Header Placard */}
             <div className="mb-10 border-l-4 border-black dark:border-white pl-6">
-              <h2 className="text-3xl md:text-5xl font-black uppercase tracking-tight mb-4 pr-8 leading-none">
+              <h2 className="text-3xl md:text-5xl font-black uppercase tracking-widest mb-4 pr-8 leading-none">
                 {projectDetails?.name}
               </h2>
               <div className="flex flex-wrap gap-2">
                 {projectDetails?.technologies.map((t) => (
                   <span
                     key={t}
-                    className="px-2 py-0.5 text-[10px] font-bold border-2 border-black/20 dark:border-white/20 uppercase tracking-tighter"
+                    className="px-2 py-0.5 text-[10px] font-bold border-2 border-black/20 dark:border-white/20 uppercase tracking-widest"
                   >
                     {t}
                   </span>
@@ -119,8 +120,12 @@ export default function ProjectModal() {
             {hasImages ? (
               <div className="relative group w-full aspect-video border-2 border-black dark:border-white shadow-[8px_8px_0px_0px_rgba(0,0,0,1)] dark:shadow-[8px_8px_0px_0px_rgba(255,255,255,0.05)] mb-12 bg-black overflow-hidden">
                 <img
-                  src={projectDetails.images[0]}
-                  alt="Showcase"
+                  src={optimizeCloudinaryUrl(projectDetails.images[0], {
+                    width: 1200,
+                  })}
+                  alt={`${projectDetails.name} showcase`}
+                  loading="lazy"
+                  decoding="async"
                   className="w-full h-full object-cover group-hover:scale-105 transition-transform duration-700"
                 />
                 <div className="absolute inset-0 bg-[linear-gradient(transparent_50%,rgba(0,0,0,0.1)_50%)] bg-[length:100%_4px] pointer-events-none" />

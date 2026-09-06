@@ -2,6 +2,7 @@
 import { useParams, useRouter } from "next/navigation";
 import Link from "next/link";
 import { useEffect, useState } from "react";
+import { optimizeCloudinaryUrl } from "@/lib/cloudinary";
 
 function formatProjectName(slug: string) {
   if (!slug) return "";
@@ -123,8 +124,12 @@ export default function ProjectPage() {
           {hasImages ? (
             <>
               <img
-                src={projectDetails.images[currentImage]}
-                alt="Capture"
+                src={optimizeCloudinaryUrl(projectDetails.images[currentImage], {
+                  width: 1600,
+                })}
+                alt={`${projectDetails.name} screenshot ${currentImage + 1} of ${projectDetails.images.length}`}
+                loading="lazy"
+                decoding="async"
                 className="w-full h-full object-cover transition-transform duration-700 group-hover:scale-105"
               />
               {/* Scanline effect specifically for the image */}

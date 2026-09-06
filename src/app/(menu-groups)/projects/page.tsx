@@ -10,7 +10,13 @@ export default function Projects() {
   const [mounted, setMounted] = useState(false);
   const [darkMode, setDarkMode] = useState(false);
 
-  const categories = ["web development", "machine learning"] as const;
+  const categories = [
+    "web",
+    "mobile",
+    "machine learning",
+    "quantum computing",
+    "games",
+  ] as const;
   type Category = (typeof categories)[number] | "none";
 
   const [currentCategory, setCurrentCategory] = useState<Category>("none");
@@ -47,7 +53,7 @@ export default function Projects() {
             href="/"
             className="flex w-fit items-center gap-2 mb-10 px-4 py-2 text-xs font-black uppercase tracking-[0.2em] border-2 border-black dark:border-white bg-primary-light dark:bg-primary-dark transition-all duration-150 ease-out hover:-translate-y-1 hover:-translate-x-1 hover:shadow-[6px_6px_0px_0px_rgba(0,0,0,1)] dark:hover:shadow-[6px_6px_0px_0px_rgba(255,255,255,0.1)] active:translate-y-0 active:translate-x-0 active:shadow-none focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-tertiary-green"
           >
-            ← Home
+            Home
           </Link>
 
           {/* Header Placard - Matches Achievements Title */}
@@ -80,7 +86,13 @@ export default function Projects() {
           >
             {/* The actual project grid container */}
             <div className="mt-8">
-              <ProjectsComp currentCategory={currentCategory} />
+              <ProjectsComp
+                currentCategory={
+                  currentCategory as Parameters<
+                    typeof ProjectsComp
+                  >[0]["currentCategory"]
+                }
+              />
             </div>
           </Suspense>
         </div>

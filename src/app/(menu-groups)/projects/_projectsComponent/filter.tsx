@@ -3,7 +3,13 @@
 import { Suspense } from "react";
 import { useRouter, useSearchParams } from "next/navigation";
 
-type Category = "web development" | "machine learning" | "none";
+type Category =
+  | "web"
+  | "mobile"
+  | "machine learning"
+  | "quantum computing"
+  | "games"
+  | "none";
 
 interface FilterProps {
   categories: readonly Category[];

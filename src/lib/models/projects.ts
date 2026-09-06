@@ -5,11 +5,11 @@ const ProjectSchema = new Schema(
     name: String,
     description: String,
     technologies: [String],
-    field: String,
+    field: [String],
     type: String,
     priority: Number,
   },
-  { collection: "projects" }
+  { collection: "projects" },
 );
 
 export const Project = models.Project || model("Project", ProjectSchema);

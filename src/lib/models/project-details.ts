@@ -5,10 +5,10 @@ const ProjectSchema = new Schema(
     name: String,
     description: String,
     technologies: [String],
-    links: [String],
+    links: { type: Schema.Types.Mixed, default: {} },
     images: [String],
   },
-  { collection: "project-details" }
+  { collection: "project-details" },
 );
 
 export const ProjectDetails =

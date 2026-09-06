@@ -9,12 +9,18 @@ type Project = {
   name: string;
   description: string;
   technologies: string[];
-  field: string;
+  field: string[];
   type: string;
   priority: number;
 };
 
-type Category = "web development" | "machine learning" | "none";
+type Category =
+  | "web"
+  | "mobile"
+  | "machine learning"
+  | "quantum computing"
+  | "games"
+  | "none";
 
 interface ProjectsProps {
   currentCategory: Category;
@@ -64,7 +70,7 @@ export default function Projects({ currentCategory }: ProjectsProps) {
     return [...projects]
       .filter(
         (project) =>
-          currentCategory === "none" || project.field === currentCategory,
+          currentCategory === "none" || project.field.includes(currentCategory),
       )
       .sort((a, b) => b.priority - a.priority);
   }, [projects, currentCategory]);
@@ -139,7 +145,7 @@ export default function Projects({ currentCategory }: ProjectsProps) {
 
                 {/* Content Area */}
                 <div className="flex flex-col justify-center overflow-hidden">
-                  <h3 className="text-xl font-bold uppercase tracking-tight transition-colors">
+                  <h3 className="text-xl font-bold uppercase tracking-widest transition-colors">
                     {project.name}
                   </h3>
 
@@ -153,7 +159,7 @@ export default function Projects({ currentCategory }: ProjectsProps) {
                     {project.technologies.slice(0, 3).map((tech) => (
                       <span
                         key={tech}
-                        className="px-2 py-0.5 text-[10px] font-bold border-2 border-black/10 dark:border-white/20 uppercase tracking-tighter"
+                        className="px-2 py-0.5 text-[10px] font-bold border-2 border-black/10 dark:border-white/20 uppercase tracking-widest"
                       >
                         {tech}
                       </span>
