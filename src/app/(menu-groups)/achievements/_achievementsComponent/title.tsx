@@ -1,33 +1,12 @@
-"use client";
-
-import { useState, useEffect } from "react";
-
 export default function Title() {
-  const [mounted, setMounted] = useState(false);
-
-  useEffect(() => {
-    setMounted(true);
-  }, []);
-
   return (
-    <div
-      className={`p-5 text-primary-dark flex items-center dark:text-primary-light`}
-    >
-      <svg
-        xmlns="http://www.w3.org/2000/svg"
-        viewBox="0 0 24 24"
-        fill="currentColor"
-        className="w-8 mx-10"
-      >
-        <path d="M11.47 3.841a.75.75 0 0 1 1.06 0l8.69 8.69a.75.75 0 1 0 1.06-1.061l-8.689-8.69a2.25 2.25 0 0 0-3.182 0l-8.69 8.69a.75.75 0 1 0 1.061 1.06l8.69-8.689Z" />
-        <path d="m12 5.432 8.159 8.159c.03.03.06.058.091.086v6.198c0 1.035-.84 1.875-1.875 1.875H15a.75.75 0 0 1-.75-.75v-4.5a.75.75 0 0 0-.75-.75h-3a.75.75 0 0 0-.75.75V21a.75.75 0 0 1-.75.75H5.625a1.875 1.875 0 0 1-1.875-1.875v-6.198a2.29 2.29 0 0 0 .091-.086L12 5.432Z" />
+    <div className="flex items-center p-5 text-primary-dark dark:text-primary-light">
+      <svg viewBox="0 0 24 24" fill="currentColor" aria-hidden="true" className="mx-6 h-10 w-10 md:h-12 md:w-12">
+        <path d="M6 2h12v2h3v3a5 5 0 0 1-4.6 5A6 6 0 0 1 13 15.9V19h4v3H7v-3h4v-3.1A6 6 0 0 1 7.6 12 5 5 0 0 1 3 7V4h3V2Zm0 4H5v1a3 3 0 0 0 1.4 2.5A6 6 0 0 1 6 8V6Zm12 0v2c0 .5 0 1-.1 1.5A3 3 0 0 0 19 7V6h-1Z" />
       </svg>
 
-      <h1
-        className={`text-2xl overflow-hidden whitespace-nowrap transition-all duration-[700ms] ${
-          mounted ? "w-[13ch]" : "w-0"
-        }`}
-      >
+      {/* Typed in, one pixel letter at a time */}
+      <h1 className="animate-type-in whitespace-nowrap text-3xl font-bold uppercase tracking-widest">
         Achievements
       </h1>
     </div>

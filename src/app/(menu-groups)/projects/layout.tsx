@@ -1,21 +1,23 @@
 import type { Metadata } from "next";
 
 export const metadata: Metadata = {
-  title: "Projects — Taiham (DryBoss)",
+  title: "Projects",
   description:
-    "Web development and machine learning projects built by Taiham (DryBoss) — browse by category, or dive into any project for details, tech stack, and links.",
+    "Web development and machine learning projects built by Taiham (DryBoss). Browse by category, or dive into any project for details, tech stack, and links.",
+  alternates: { canonical: "/projects" },
 };
 
-export default function RootLayout(
-  props: Readonly<{
-    children: React.ReactNode;
-    modal: React.ReactNode;
-  }>
-) {
+export default function ProjectsLayout({
+  children,
+  modal,
+}: Readonly<{
+  children: React.ReactNode;
+  modal: React.ReactNode;
+}>) {
   return (
     <>
-      {props.children}
-      {props.modal}
+      {children}
+      {modal}
     </>
   );
 }

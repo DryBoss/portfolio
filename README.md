@@ -1,66 +1,128 @@
 # dryboss.github.io
 
-This is a personal portfolio website built with Next.js. It showcases projects, skills, and experience, and is designed for speed, accessibility, and easy deployment.
+The portfolio of **Taiham (DryBoss)**: a full stack developer and machine learning engineer.
+Instead of a scroll of sections, the site is a card table: you're dealt an intro card, a featured
+highlight that flips over, and a hand of cards to play (**Projects**, **Research**). Pull the cord
+on the light bulb to switch the lights off.
 
-## Features
+## Highlights
 
-- Built with Next.js for performance and scalability
-- Project and experience showcase sections
-- Uses Geist font for a modern look
-- Responsive and mobile-friendly design
-- Hot reloading for efficient development
-- Easy deployment to Vercel or any static hosting
+- **Card-table UI**: hard shadows, pixel type, CRT scanlines, tilting holographic cards and a
+  playable hand of navigation cards (`P` / `R` on the keyboard).
+- **Pull-cord theme switch** (GSAP Draggable + MorphSVG) with a stepped "lights on" reveal and a
+  synthesized click. `L` toggles it from anywhere. No flash of the wrong theme on load.
+- **Projects as a deck**: every project gets a suit for its category and a rank for its
+  priority (the top project is the Ace). Filter by suit (shareable `?category=` links), open a
+  card in a modal over the deck, or visit its standalone, indexable page.
+- **Server-rendered and cached**: pages are pre-rendered with ISR and refreshed in the background,
+  so content is in the HTML for search engines and link previews.
+- **Generated social cards**: Open Graph images for the site and for every project.
+- **Resilient**: if the database is unreachable the build still succeeds, live pages keep serving
+  their last good version, and errors get a friendly "Misdeal!" screen with a retry.
+- **Accessible**: keyboard reachable, focus-trapped modal, skip link, visible focus rings, and
+  `prefers-reduced-motion` respected throughout.
 
-## Getting Started
+## Stack
 
-### Prerequisites
+Next.js 16 (App Router, Turbopack) · React 19 · TypeScript · Tailwind CSS 4 · GSAP ·
+MongoDB (Mongoose) · Cloudinary (images) · Vercel Analytics & Speed Insights
 
-- Node.js (version 18 or newer)
-- npm, yarn, pnpm, or bun
+## Getting started
 
-### Installation
-
-Clone the repository and install dependencies:
+Requires Node.js 20.9 or newer.
 
 ```bash
 git clone https://github.com/dryboss/dryboss.github.io.git
 cd dryboss.github.io
 npm install
-# or
-yarn install
-# or
-pnpm install
-# or
-bun install
-```
-
-### Running the Development Server
-
-```bash
+cp .env.example .env.local   # then fill in MONGODB_URI
 npm run dev
-# or
-yarn dev
-# or
-pnpm dev
-# or
-bun dev
 ```
 
-Visit http://localhost:3000 to view your site.
+Open http://localhost:3000. Without `MONGODB_URI` the site still runs; the project and
+featured sections just show their empty states.
 
-## Project Structure
+### Environment variables
 
-- app/ - Main application code (pages, components, styles)
-- public/ - Static assets
-- README.md - Project documentation
+| Variable               | Required | Purpose                                                                                                                                |
+| ---------------------- | -------- | -------------------------------------------------------------------------------------------------------------------------------------- |
+| `MONGODB_URI`          | yes      | MongoDB connection string for projects and highlights.                                                                                 |
+| `NEXT_PUBLIC_SITE_URL` | no       | Canonical site URL used in metadata, the sitemap and social cards. Defaults to the Vercel production URL, then `http://localhost:3000`. |
+
+### Scripts
+
+| Command             | What it does                    |
+| ------------------- | ------------------------------- |
+| `npm run dev`       | Start the dev server            |
+| `npm run build`     | Production build                |
+| `npm start`         | Serve the production build      |
+| `npm run lint`      | ESLint                          |
+| `npm run typecheck` | TypeScript, no emit             |
+
+## Content
+
+Content lives in MongoDB. Reads are cached for 60 seconds and pages refresh in the background, so
+edits show up on the live site within a minute or so.
+
+**`projects`**: one document per card in the deck.
+
+| Field          | Type       | Notes                                                                                  |
+| -------------- | ---------- | -------------------------------------------------------------------------------------- |
+| `name`         | string     | Required. Also used to build the URL (`/projects/game-of-life`).                       |
+| `description`  | string     | Short summary shown on the card.                                                       |
+| `technologies` | string[]   | The first three appear on the card.                                                    |
+| `field`        | string[]   | Categories: `web`, `mobile`, `machine learning`, `quantum computing`, `games`.         |
+| `type`         | string     | Picks the card art: `game`, `research`, `web`, `mobile`, `ml`, `quantum`.               |
+| `priority`     | number     | Higher comes first and gets the higher rank.                                           |
+
+**`project-details`**: the expanded view, matched to a project by `name` (case and
+punctuation don't matter). A project without details still gets a page built from its summary.
+
+| Field          | Type                         | Notes                                                                   |
+| -------------- | ---------------------------- | ----------------------------------------------------------------------- |
+| `description`  | string                       | Blank lines separate paragraphs.                                        |
+| `technologies` | string[]                     | Full stack list.                                                        |
+| `links`        | `{ label: url }` or `[{ title, url }]` | Only `http(s)`, `mailto:` and site-relative links are rendered. |
+| `images`       | string[]                     | Screenshot URLs. Cloudinary URLs are resized and served as WebP/AVIF.   |
+
+**`featured`**: highlights that rotate on the home page.
+
+| Field         | Type   | Notes                                                                                   |
+| ------------- | ------ | --------------------------------------------------------------------------------------- |
+| `title`       | string | Required.                                                                               |
+| `description` | string |                                                                                         |
+| `link`        | string | Optional URL or `/path`. If omitted, links to the project with the same name, if any.   |
+
+Publications on the research page are listed in
+`src/app/(menu-groups)/research/_researchComponent/publications.tsx`.
+
+## Project structure
+
+```
+src/
+  app/
+    page.tsx                 home: intro card, featured highlights, hand of cards
+    (menu-groups)/
+      projects/              the deck, project pages, and the @modal intercepting route
+      research/
+      achievements/          placeholder (not indexed)
+    _appComponents/          shared UI: page shell, theme switch, modal, images, error card
+    _homeComponents/         home page pieces, including the pull-cord bulb
+    api/                     public JSON endpoints (projects, project details, features)
+    opengraph-image.tsx      generated social card (projects have their own)
+    sitemap.ts, robots.ts
+  lib/
+    data.ts                  cached, normalized MongoDB reads and the error policy
+    db-connect.ts            pooled connection with fast failure
+    categories.ts, slug.ts   suits, ranks and URL slugs
+    site.ts                  name, links and site URL in one place
+```
 
 ## Deployment
 
-You can deploy this site on Vercel or any platform that supports Next.js. For more details, see the Next.js deployment documentation.
-
-## Contributing
-
-Contributions are welcome. Please open issues or submit pull requests for improvements and bug fixes.
+Built for Vercel (Analytics and Speed Insights are wired in). Set `MONGODB_URI` (and optionally
+`NEXT_PUBLIC_SITE_URL`) in the project's environment variables. The site needs a Node.js server,
+so a purely static host is not enough.
 
 ## License
 

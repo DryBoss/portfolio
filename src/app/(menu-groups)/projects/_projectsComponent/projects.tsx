@@ -1,179 +1,220 @@
 "use client";
 
-import { useState, useEffect, useMemo } from "react";
 import Link from "next/link";
+import { useRouter } from "next/navigation";
+import { useEffect, useMemo, useState, useTransition } from "react";
 
-// --- Types ---
-type Project = {
-  _id: string;
-  name: string;
-  description: string;
-  technologies: string[];
-  field: string[];
-  type: string;
-  priority: number;
-};
+import ProjectIcon from "@/app/_appComponents/ProjectIcon";
+import { cx, voucher } from "@/app/_appComponents/ui";
+import { categoryFromSlug, categorySlug, getCategory, type CategoryId } from "@/lib/categories";
+import type { ProjectSummary } from "@/lib/data";
+import Filter from "./filter";
 
-type Category =
-  | "web"
-  | "mobile"
-  | "machine learning"
-  | "quantum computing"
-  | "games"
-  | "none";
-
-interface ProjectsProps {
-  currentCategory: Category;
+function readCategoryFromUrl(): CategoryId | null {
+  return categoryFromSlug(new URLSearchParams(window.location.search).get("category"));
 }
 
-// --- Icons ---
-const icons: { [key: string]: React.ReactElement } = {
-  game: (
-    <svg
-      xmlns="http://www.w3.org/2000/svg"
-      viewBox="0 0 24 24"
-      fill="currentColor"
-      className="w-10 h-10"
-    >
-      <path d="M14.9978834,5 C18.8638767,5 21.9978834,8.13400675 21.9978834,12 C21.9978834,15.7854517 18.9931001,18.8690987 15.2385332,18.995941 L14.9978834,19 L9.00211656,19 C5.13612331,19 2.00211656,15.8659932 2.00211656,12 C2.00211656,8.21454828 5.00689994,5.13090132 8.76146681,5.00405902 L9.00211656,5 L14.9978834,5 Z M14.75,12.5 C14.0596441,12.5 13.5,13.0596441 13.5,13.75 C13.5,14.4403559 14.0596441,15 14.75,15 C15.4403559,15 16,14.4403559 16,13.75 C16,13.0596441 15.4403559,12.5 14.75,12.5 Z M8,9 C7.62030423,9 7.30650904,9.28215388 7.25684662,9.64822944 L7.25,9.75 L7.25,11.248 L5.75,11.2487458 C5.33578644,11.2487458 5,11.5845322 5,11.9987458 C5,12.3784415 5.28215388,12.6922367 5.64822944,12.7418991 L5.75,12.7487458 L7.25,12.748 L7.25,14.25 C7.25,14.6642136 7.58578644,15 8,15 C8.37969577,15 8.69349096,14.7178461 8.74315338,14.3517706 L8.75,14.25 L8.75,12.748 L10.25,12.7487458 C10.6642136,12.7487458 11,12.4129593 11,11.9987458 C11,11.61905 10.7178461,11.3052548 10.3517706,11.2555924 L10.25,11.2487458 L8.75,11.248 L8.75,9.75 C8.75,9.33578644 8.41421356,9 8,9 Z M16.75,9 C16.0596441,9 15.5,9.55964406 15.5,10.25 C15.5,10.9403559 16.0596441,11.5 16.75,11.5 C17.4403559,11.5 18,10.9403559 18,10.25 C18,9.55964406 17.4403559,9 16.75,9 Z" />
-    </svg>
-  ),
-  research: (
-    <svg
-      fill="currentColor"
-      viewBox="0 0 32 32"
-      xmlns="http://www.w3.org/2000/svg"
-      className="w-10 h-10"
-    >
-      <path d="M23.8,25l-1.5-1.6C20.2,21,19,17.8,19,14.6c0-1.9,1-3.7,2.6-4.8c0.4-0.2,0.5-0.7,0.4-1.1C21.8,8.3,21.4,8,21,8H11 c-0.4,0-0.8,0.3-1,0.7c-0.1,0.4,0,0.9,0.4,1.1c1.6,1.1,2.6,2.9,2.6,4.8c0,3.2-1.2,6.3-3.3,8.8L8.2,25c-0.8,0.9-1,2.1-0.5,3.2 c0.5,1.1,1.5,1.8,2.7,1.8h11.1c1.2,0,2.2-0.7,2.7-1.8C24.8,27.1,24.6,25.9,23.8,25z M13.5,10h5c-1,1.3-1.5,2.9-1.5,4.6 c0,3.4,1.2,6.7,3.3,9.4h-8.5c2.1-2.7,3.3-6,3.3-9.4C15,12.9,14.5,11.3,13.5,10z M19,3c0.6,0,1-0.4,1-1V1c0-0.6-0.4-1-1-1s-1,0.4-1,1v1C18,2.6,18.4,3,19,3z M13,4c0.6,0,1-0.4,1-1V2c0-0.6-0.4-1-1-1s-1,0.4-1,1v1C12,3.6,12.4,4,13,4z M16,7c0.6,0,1-0.4,1-1V5c0-0.6-0.4-1-1-1s-1,0.4-1,1v1C15,6.6,15.4,7,16,7z" />
-    </svg>
-  ),
-};
+/**
+ * The project grid plus its category filter. The grid is fully rendered on
+ * the server (so it's indexable and instant); the filter state lives in the
+ * URL (?category=web) so filtered views can be shared and survive the modal.
+ */
+export default function ProjectBoard({
+  projects,
+  available,
+}: {
+  projects: ProjectSummary[];
+  /** False when the database couldn't be reached while this page was built. */
+  available: boolean;
+}) {
+  const [category, setCategory] = useState<CategoryId | null>(null);
 
-export default function Projects({ currentCategory }: ProjectsProps) {
-  const [projects, setProjects] = useState<Project[]>([]);
-  const [visibleIndexes, setVisibleIndexes] = useState<number[]>([]);
-  const [loading, setLoading] = useState(true);
-
+  // Restore the filter from the URL (deep links, back/forward). While a
+  // project modal is open the URL is /projects/<name>; leave the filter be.
   useEffect(() => {
-    setLoading(true);
-    fetch("/api/projects")
-      .then((res) => (res.ok ? res.json() : Promise.reject()))
-      .then((data: Project[]) => {
-        setProjects(data);
-        setLoading(false);
-      })
-      .catch(() => setLoading(false));
+    const sync = () => {
+      if (window.location.pathname.replace(/\/$/, "") === "/projects") {
+        setCategory(readCategoryFromUrl());
+      }
+    };
+    sync();
+    window.addEventListener("popstate", sync);
+    return () => window.removeEventListener("popstate", sync);
   }, []);
 
-  const filteredProjects = useMemo(() => {
-    return [...projects]
-      .filter(
-        (project) =>
-          currentCategory === "none" || project.field.includes(currentCategory),
-      )
-      .sort((a, b) => b.priority - a.priority);
-  }, [projects, currentCategory]);
+  const choose = (next: CategoryId | null) => {
+    setCategory(next);
+    const url = new URL(window.location.href);
+    if (next) url.searchParams.set("category", categorySlug(next));
+    else url.searchParams.delete("category");
+    window.history.replaceState(null, "", url);
+  };
 
-  useEffect(() => {
-    setVisibleIndexes([]);
-    filteredProjects.forEach((_, i) => {
-      setTimeout(() => setVisibleIndexes((prev) => [...prev, i]), 100 + i * 80);
-    });
-  }, [filteredProjects]);
+  const counts = useMemo(() => {
+    const map = new Map<CategoryId, number>();
+    for (const project of projects) {
+      for (const id of project.categories) map.set(id, (map.get(id) ?? 0) + 1);
+    }
+    return map;
+  }, [projects]);
 
-  if (loading) {
-    return (
-      <div className="flex justify-center items-center py-24">
-        <div className="text-sm font-bold uppercase tracking-[0.3em] animate-pulse border-2 border-primary-dark dark:border-primary-light p-8 shadow-[10px_10px_0px_0px_rgba(0,0,0,1)] dark:shadow-[10px_10px_0px_0px_rgba(255,255,255,0.1)]">
-          [ Accessing Deck... ]
-        </div>
-      </div>
-    );
-  }
+  const visible = category ? projects.filter((p) => p.categories.includes(category)) : projects;
+  const activeLabel = getCategory(category)?.label;
 
-  if (!loading && filteredProjects.length === 0) {
-    return (
-      <div className="flex flex-col items-center justify-center gap-4 py-20 text-primary-dark dark:text-primary-light">
-        <span className="opacity-50 tracking-[0.5em] font-bold text-sm">
-          EMPTY SLOT
-        </span>
-        {currentCategory !== "none" && (
-          <p className="text-xs font-bold uppercase tracking-widest opacity-40">
-            No {currentCategory} projects yet — try another category.
-          </p>
-        )}
-      </div>
-    );
+  if (projects.length === 0) {
+    return <EmptyDeck available={available} />;
   }
 
   return (
-    <div className="grid md:grid-cols-2 gap-8 items-start text-primary-dark dark:text-primary-light p-4">
-      {filteredProjects.map((project, index) => {
-        const isVisible = visibleIndexes.includes(index);
-        const isEven = index % 2 !== 0;
+    <div>
+      <div className="my-10 inline-block rounded-lg border-2 border-dashed border-black/20 bg-black/[0.03] p-4 shadow-[4px_4px_0px_0px_rgba(0,0,0,0.05)] dark:border-white/20 dark:bg-white/[0.03]">
+        <Filter counts={counts} total={projects.length} current={category} onChange={choose} />
+      </div>
 
-        return (
-          <Link
-            href={`/projects/${project.name.toLowerCase().replace(/\s+/g, "-")}`}
-            prefetch
-            key={project._id}
-            className={`
-              block transition-all duration-500 ease-out rounded-sm
-              focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-4 focus-visible:outline-tertiary-green
-              ${isVisible ? "translate-y-0 opacity-100" : "translate-y-12 opacity-0"}
-            `}
-            scroll={false}
+      <p role="status" className="mb-2 px-4 text-[10px] font-bold uppercase tracking-[0.3em] opacity-60">
+        {category
+          ? `${visible.length} of ${projects.length} cards · ${activeLabel}`
+          : `${projects.length} cards in the deck`}
+      </p>
+
+      {visible.length === 0 ? (
+        <div className="flex flex-col items-center justify-center gap-6 py-20 text-center">
+          <span className="text-sm font-bold uppercase tracking-[0.5em] opacity-60">Empty slot</span>
+          <p className="text-xs font-bold uppercase tracking-widest opacity-50">
+            No {activeLabel ?? "matching"} projects yet. Try another suit.
+          </p>
+          <button type="button" onClick={() => choose(null)} className={cx(voucher, "bg-primary-light dark:bg-primary-dark")}>
+            Show all cards
+          </button>
+        </div>
+      ) : (
+        // Re-keyed per filter so the hand is dealt again when it changes.
+        <ul key={category ?? "all"} className="grid items-start gap-8 p-4 text-primary-dark dark:text-primary-light md:grid-cols-2">
+          {visible.map((project, index) => (
+            <li
+              key={project.id}
+              className="animate-deal-in"
+              style={{ animationDelay: `${Math.min(index, 10) * 70}ms` }}
+            >
+              <ProjectCard project={project} mirrored={index % 2 !== 0} />
+            </li>
+          ))}
+        </ul>
+      )}
+    </div>
+  );
+}
+
+function ProjectCard({ project, mirrored }: { project: ProjectSummary; mirrored: boolean }) {
+  const category = getCategory(project.categories[0]);
+  const extraTech = project.technologies.length - 3;
+
+  return (
+    <Link
+      href={`/projects/${project.slug}`}
+      scroll={false}
+      className="group block rounded-sm focus-visible:outline-offset-4"
+    >
+      <article className="relative border-2 border-black bg-primary-light p-6 shadow-[6px_6px_0px_0px_rgba(0,0,0,1)] transition-[translate,box-shadow] duration-300 group-hover:-translate-x-1 group-hover:-translate-y-2 group-hover:shadow-[10px_10px_0px_0px_rgba(0,0,0,1)] dark:border-white dark:bg-primary-dark dark:shadow-[6px_6px_0px_0px_rgba(255,255,255,0.1)] dark:group-hover:shadow-[10px_10px_0px_0px_rgba(255,255,255,0.2)]">
+        {/* Corner index, like a real card: rank over suit */}
+        <span
+          aria-hidden="true"
+          className={cx(
+            "absolute top-2 flex flex-col items-center text-xs font-black leading-none",
+            mirrored ? "right-2" : "left-2",
+          )}
+          style={category ? { color: category.hex } : undefined}
+        >
+          <span>{project.rank}</span>
+          <span>{category?.suit ?? "♠"}</span>
+        </span>
+
+        <div className={cx("flex flex-col gap-6", mirrored ? "md:flex-row-reverse md:text-right" : "md:flex-row")}>
+          {/* Card art */}
+          <div
+            className={cx(
+              "flex h-32 w-24 shrink-0 items-center justify-center rounded border-2 border-black/20 bg-black/5 transition-[rotate,scale] duration-500 group-hover:scale-110 dark:border-white/20 dark:bg-white/5",
+              mirrored ? "rotate-3 group-hover:rotate-6" : "-rotate-3 group-hover:-rotate-6",
+            )}
+            style={
+              category
+                ? { backgroundColor: `color-mix(in srgb, ${category.hex} 16%, transparent)` }
+                : undefined
+            }
           >
-            <div className="group relative bg-primary-light dark:bg-primary-dark border-2 border-black dark:border-white p-6 shadow-[6px_6px_0px_0px_rgba(0,0,0,1)] dark:shadow-[6px_6px_0px_0px_rgba(255,255,255,0.1)] hover:shadow-[10px_10px_0px_0px_rgba(0,0,0,1)] dark:hover:shadow-[10px_10px_0px_0px_rgba(255,255,255,0.2)] hover:-translate-y-2 hover:-translate-x-1 transition-all duration-300">
-              <div
-                className={`flex flex-col ${isEven ? "md:flex-row-reverse text-right" : "md:flex-row"} gap-6`}
-              >
-                {/* Visual "Card" Icon */}
-                <div
-                  className={`
-                  shrink-0 w-24 h-32 flex items-center justify-center 
-                  bg-black/5 dark:bg-white/5 border-2 border-black/20 dark:border-white/20 rounded
-                  transition-transform duration-500 group-hover:scale-110
-                  ${isEven ? "rotate-3 group-hover:rotate-6" : "-rotate-3 group-hover:-rotate-6"}
-                `}
+            <ProjectIcon
+              type={project.type}
+              categories={project.categories}
+              className="opacity-80 transition-opacity group-hover:opacity-100"
+            />
+          </div>
+
+          {/* Content */}
+          <div className="flex min-w-0 flex-col justify-center">
+            <h2 className="text-xl font-bold uppercase tracking-widest [overflow-wrap:anywhere]">
+              {project.name}
+            </h2>
+
+            {project.description && (
+              <p className="my-3 line-clamp-2 text-sm leading-relaxed opacity-75">{project.description}</p>
+            )}
+
+            <ul className={cx("mt-auto flex flex-wrap gap-2", mirrored ? "md:justify-end" : "justify-start")}>
+              {project.technologies.slice(0, 3).map((tech) => (
+                <li
+                  key={tech}
+                  className="border-2 border-black/10 px-2 py-0.5 text-[10px] font-bold uppercase tracking-widest dark:border-white/20"
                 >
-                  <div className="opacity-80 group-hover:opacity-100 transition-opacity">
-                    {icons[project.type] || icons["research"]}
-                  </div>
-                </div>
+                  {tech}
+                </li>
+              ))}
+              {extraTech > 0 && (
+                <li className="px-1 py-0.5 text-[10px] font-bold uppercase tracking-widest opacity-60">
+                  +{extraTech}
+                </li>
+              )}
+            </ul>
+          </div>
+        </div>
 
-                {/* Content Area */}
-                <div className="flex flex-col justify-center overflow-hidden">
-                  <h3 className="text-xl font-bold uppercase tracking-widest transition-colors">
-                    {project.name}
-                  </h3>
+        <span
+          aria-hidden="true"
+          className={cx(
+            "absolute bottom-2 text-[10px] font-black uppercase tracking-[0.3em] opacity-0 transition-opacity duration-300 group-hover:opacity-60 group-focus-visible:opacity-60",
+            mirrored ? "left-3" : "right-3",
+          )}
+        >
+          {mirrored ? "◀ Inspect" : "Inspect ▶"}
+        </span>
+      </article>
+    </Link>
+  );
+}
 
-                  <p className="my-3 text-sm opacity-70 leading-relaxed line-clamp-2">
-                    {project.description}
-                  </p>
+function EmptyDeck({ available }: { available: boolean }) {
+  const router = useRouter();
+  const [pending, startTransition] = useTransition();
 
-                  <div
-                    className={`flex flex-wrap gap-2 mt-auto ${isEven ? "justify-end" : "justify-start"}`}
-                  >
-                    {project.technologies.slice(0, 3).map((tech) => (
-                      <span
-                        key={tech}
-                        className="px-2 py-0.5 text-[10px] font-bold border-2 border-black/10 dark:border-white/20 uppercase tracking-widest"
-                      >
-                        {tech}
-                      </span>
-                    ))}
-                  </div>
-                </div>
-              </div>
-
-              {/* Decorative Corner Tab (Balatro "Sticker" feel) */}
-              <div className="absolute -top-1 -left-1 w-4 h-4 border-t-2 border-l-2 border-black dark:border-white" />
-            </div>
-          </Link>
-        );
-      })}
+  return (
+    <div className="flex flex-col items-center justify-center gap-6 py-24 text-center">
+      <span className="text-sm font-bold uppercase tracking-[0.5em] opacity-60">
+        {available ? "No cards dealt yet" : "The deck is being reshuffled"}
+      </span>
+      <p className="max-w-md text-xs font-bold uppercase leading-relaxed tracking-widest opacity-50">
+        {available
+          ? "Projects are on their way. Check back soon."
+          : "Projects couldn't be loaded right now. Give it a moment and try again."}
+      </p>
+      {!available && (
+        <button
+          type="button"
+          disabled={pending}
+          onClick={() => startTransition(() => router.refresh())}
+          className={cx(voucher, "bg-tertiary-green text-black disabled:opacity-60")}
+        >
+          {pending ? "Shuffling…" : "Try again"}
+        </button>
+      )}
     </div>
   );
 }

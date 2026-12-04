@@ -1,17 +1,8 @@
-@font-face {
-  font-family: "Balatro";
-  src: url("/fonts/balatro.otf") format("opentype");
-  font-weight: normal;
-  font-style: normal;
-}
-
 @import "tailwindcss";
 
 @custom-variant dark (&:where(.dark, .dark *));
 
 @theme {
-  --font-primary: "Balatro";
-
   --color-primary-dark: #282828;
   --color-primary-light: #c0bbb3;
   --color-primary-green: #82db84;
@@ -19,132 +10,353 @@
   --color-tertiary-red: #d58c70;
   --color-tertiary-green: #38ad5f;
   --color-tertiary-blue: #6f87c4;
+  --color-tertiary-purple: #8f6fc4;
   --color-card-white: #eeeade;
   --color-card-red: #b23535;
   --color-card-black: #282828;
+
+  /* Entrance & ambient motion. All of it is neutralised for reduced motion. */
+  --animate-rise-in: rise-in 900ms cubic-bezier(0.16, 1, 0.3, 1) backwards;
+  --animate-slide-in-right: slide-in-right 900ms cubic-bezier(0.16, 1, 0.3, 1) backwards;
+  --animate-slide-in-left: slide-in-left 700ms ease-out backwards;
+  --animate-drop-in: drop-in 700ms cubic-bezier(0.16, 1, 0.3, 1) backwards;
+  --animate-hand-in: hand-in 800ms cubic-bezier(0.34, 1.3, 0.64, 1) backwards;
+  --animate-deal-in: deal-in 560ms cubic-bezier(0.16, 1, 0.3, 1) backwards;
+  --animate-fade-in: fade-in 300ms ease-out backwards;
+  --animate-modal-in: modal-in 380ms cubic-bezier(0.16, 1, 0.3, 1) backwards;
+  --animate-marquee: marquee 22s linear infinite;
+  --animate-blink: blink 1s step-end infinite;
+  --animate-shimmer: shimmer 1.6s linear infinite;
+  --animate-float: float 7s ease-in-out infinite;
+  --animate-wobble: wobble 3.2s ease-in-out infinite;
+  --animate-card-flip: flip-when-hidden 2s ease-in-out infinite;
+  --animate-type-in: type-in 700ms steps(12, end) backwards;
+
+  @keyframes rise-in {
+    from {
+      opacity: 0;
+      translate: 0 2.5rem;
+    }
+  }
+  @keyframes slide-in-right {
+    from {
+      opacity: 0;
+      translate: 120% 0;
+      rotate: 12deg;
+    }
+  }
+  @keyframes slide-in-left {
+    from {
+      opacity: 0;
+      translate: -1rem 0;
+    }
+  }
+  @keyframes drop-in {
+    from {
+      translate: 0 -110%;
+    }
+  }
+  @keyframes hand-in {
+    from {
+      translate: 0 120%;
+      rotate: var(--hand-from, 0deg);
+    }
+  }
+  @keyframes deal-in {
+    from {
+      opacity: 0;
+      translate: 2.5rem -1.5rem;
+      rotate: 6deg;
+      scale: 0.96;
+    }
+  }
+  @keyframes fade-in {
+    from {
+      opacity: 0;
+    }
+  }
+  @keyframes modal-in {
+    from {
+      opacity: 0;
+      translate: 0 4rem;
+      scale: 0.95;
+    }
+  }
+  @keyframes marquee {
+    to {
+      translate: -50% 0;
+    }
+  }
+  @keyframes blink {
+    50% {
+      opacity: 0;
+    }
+  }
+  @keyframes shimmer {
+    from {
+      background-position: 200% 0, 0 0;
+    }
+    to {
+      background-position: -200% 0, 0 0;
+    }
+  }
+  @keyframes float {
+    50% {
+      translate: 0 -10px;
+    }
+  }
+  @keyframes wobble {
+    0%,
+    100% {
+      rotate: -2deg;
+    }
+    50% {
+      rotate: 2deg;
+    }
+  }
+  @keyframes type-in {
+    from {
+      clip-path: inset(0 100% 0 0);
+    }
+  }
+  /* The achievements card: spins over, edge-on, twice per cycle. */
+  @keyframes flip-when-hidden {
+    0% {
+      transform: scaleX(1) rotate(0deg);
+    }
+    4% {
+      transform: scaleX(0) rotate(0deg);
+    }
+    5%,
+    6% {
+      transform: scaleX(0) rotate(180deg);
+    }
+    10%,
+    50% {
+      transform: scaleX(1) rotate(180deg);
+    }
+    54% {
+      transform: scaleX(0) rotate(180deg);
+    }
+    55%,
+    56% {
+      transform: scaleX(0) rotate(360deg);
+    }
+    60%,
+    100% {
+      transform: scaleX(1) rotate(360deg);
+    }
+  }
 }
 
-html {
-  @apply text-[14px] md:text-[16px];
+/* The pixel display face is loaded with next/font (preloaded, swap). */
+@theme inline {
+  --font-primary: var(--font-balatro), ui-monospace, SFMono-Regular, Menlo, Consolas, monospace;
 }
 
-body {
-  @apply bg-primary-dark font-primary;
+/* ----------------------------------------------------------------------------
+ * Base
+ * ------------------------------------------------------------------------- */
+
+@layer base {
+  html {
+    font-size: 14px;
+    color-scheme: light;
+    scrollbar-color: var(--color-primary-dark) transparent;
+    -webkit-tap-highlight-color: transparent;
+  }
+
+  @media (min-width: 48rem) {
+    html {
+      font-size: 16px;
+    }
+  }
+
+  html.dark {
+    color-scheme: dark;
+    scrollbar-color: var(--color-primary-light) transparent;
+  }
+
+  body {
+    min-height: 100dvh;
+    margin: 0;
+    background-color: var(--color-primary-light);
+    color: var(--color-primary-dark);
+    font-family: var(--font-primary);
+    -webkit-font-smoothing: antialiased;
+    -moz-osx-font-smoothing: grayscale;
+  }
+
+  html.dark body {
+    background-color: var(--color-primary-dark);
+    color: var(--color-primary-light);
+  }
+
+  ::selection {
+    background-color: #fb923c;
+    color: var(--color-primary-dark);
+  }
+
+  :focus-visible {
+    outline: 3px solid var(--color-tertiary-green);
+    outline-offset: 3px;
+  }
+
+  /* Safari / older Chromium scrollbars (newer engines use scrollbar-color). */
+  ::-webkit-scrollbar {
+    width: 10px;
+    height: 10px;
+  }
+  ::-webkit-scrollbar-track {
+    background: transparent;
+  }
+  ::-webkit-scrollbar-thumb {
+    background: var(--color-primary-dark);
+    border: 2px solid var(--color-primary-light);
+  }
+  html.dark ::-webkit-scrollbar-thumb {
+    background: var(--color-primary-light);
+    border-color: var(--color-primary-dark);
+  }
+
+  kbd {
+    font-family: inherit;
+  }
 }
 
-html,
-body {
-  height: 100%;
-  margin: 0;
-}
+/* ----------------------------------------------------------------------------
+ * Pull-cord bulb palette, driven by the theme class (1 = lights on).
+ * ------------------------------------------------------------------------- */
 
-/* src/app/globals.css */
 :root {
-  --on: 0;
-  --bg: hsl(
-    calc(200 - (var(--on) * 160)),
-    calc((20 + (var(--on) * 50)) * 1%),
-    calc((20 + (var(--on) * 60)) * 1%)
-  );
+  --on: 1;
   --cord: hsl(0, 0%, calc((60 - (var(--on) * 50)) * 1%));
   --stroke: hsl(0, 0%, calc((60 - (var(--on) * 50)) * 1%));
   --shine: hsla(0, 0%, 100%, calc(0.75 - (var(--on) * 0.5)));
   --cap: hsl(0, 0%, calc((40 + (var(--on) * 30)) * 1%));
-  --filament: hsl(
-    45,
-    calc(var(--on) * 80%),
-    calc((25 + (var(--on) * 75)) * 1%)
-  );
+  --filament: hsl(45, calc(var(--on) * 80%), calc((25 + (var(--on) * 75)) * 1%));
 }
 
-@keyframes flipWhenHidden {
-  0% {
-    transform: scaleX(1) rotate(0deg);
+:root.dark {
+  --on: 0;
+}
+
+/* Featured card auto-advance countdown (driven from an inline style). */
+@keyframes featured-countdown {
+  from {
+    transform: scaleX(0);
   }
-  4% {
-    transform: scaleX(0) rotate(0deg);
-  }
-  5% {
-    transform: scaleX(0) rotate(180deg);
-  }
-  6% {
-    transform: scaleX(0) rotate(180deg);
-  }
-  10% {
-    transform: scaleX(1) rotate(180deg);
-  }
-  50% {
-    transform: scaleX(1) rotate(180deg);
-  }
-  54% {
-    transform: scaleX(0) rotate(180deg);
-  }
-  55% {
-    transform: scaleX(0) rotate(360deg);
-  }
-  56% {
-    transform: scaleX(0) rotate(360deg);
-  }
-  60% {
-    transform: scaleX(1) rotate(360deg);
-  }
-  100% {
-    transform: scaleX(1) rotate(360deg);
+  to {
+    transform: scaleX(1);
   }
 }
 
-.animate-flip {
-  animation: flipWhenHidden 2s ease-in-out infinite;
-  transform-origin: center;
+/* The light-switch reveal is drawn by theme-store.ts; disable the default fade. */
+::view-transition-old(root),
+::view-transition-new(root) {
+  animation: none;
+  mix-blend-mode: normal;
 }
 
-@layer components {
-  .balatro-screen {
-    position: relative;
-    background-color: #0d0d1a; /* Deep void navy */
-    color: #f3f3f3;
-    overflow: hidden;
-  }
+/* ----------------------------------------------------------------------------
+ * Utilities
+ * ------------------------------------------------------------------------- */
 
-  /* Scanlines & CRT effect */
-  .balatro-screen::before {
-    content: " ";
-    display: block;
-    position: absolute;
-    top: 0;
-    left: 0;
-    bottom: 0;
-    right: 0;
-    background:
-      linear-gradient(rgba(18, 16, 16, 0) 50%, rgba(0, 0, 0, 0.25) 50%),
-      linear-gradient(
-        90deg,
-        rgba(255, 0, 0, 0.06),
-        rgba(0, 255, 0, 0.02),
-        rgba(0, 0, 255, 0.06)
-      );
-    z-index: 50;
-    background-size:
-      100% 3px,
-      3px 100%;
-    pointer-events: none;
-  }
+/* CRT scanlines + RGB fringe. */
+@utility scanlines {
+  background-image:
+    linear-gradient(rgba(18, 16, 16, 0) 50%, rgba(0, 0, 0, 0.25) 50%),
+    linear-gradient(90deg, rgba(255, 0, 0, 0.06), rgba(0, 255, 0, 0.02), rgba(0, 0, 255, 0.06));
+  background-size:
+    100% 2px,
+    3px 100%;
+}
 
-  /* Vignette for focus */
-  .balatro-vignette {
-    position: fixed;
-    inset: 0;
-    background: radial-gradient(
-      circle,
-      transparent 40%,
-      rgba(0, 0, 0, 0.7) 150%
+/* Classic cross-hatched playing-card back. */
+@utility card-back {
+  background-color: var(--color-card-red);
+  background-image:
+    repeating-linear-gradient(45deg, rgb(255 255 255 / 0.14) 0 2px, transparent 2px 9px),
+    repeating-linear-gradient(-45deg, rgb(255 255 255 / 0.14) 0 2px, transparent 2px 9px);
+}
+
+/* Loading shimmer that sweeps across a card back. */
+@utility shimmer {
+  background-image:
+    linear-gradient(100deg, transparent 30%, rgb(255 255 255 / 0.22) 50%, transparent 70%),
+    repeating-linear-gradient(45deg, rgb(255 255 255 / 0.12) 0 2px, transparent 2px 9px);
+  background-size:
+    200% 100%,
+    auto;
+}
+
+/* Hide the scrollbar of a horizontally scrolling strip (thumbnails). */
+@utility no-scrollbar {
+  scrollbar-width: none;
+  &::-webkit-scrollbar {
+    display: none;
+  }
+}
+
+/* ----------------------------------------------------------------------------
+ * Holographic foil for <TiltCard>. Pointer position arrives as --mx/--my.
+ * ------------------------------------------------------------------------- */
+
+.tilt-card {
+  transform: perspective(900px) rotateX(var(--rx, 0deg)) rotateY(var(--ry, 0deg));
+  transition: transform 450ms cubic-bezier(0.16, 1, 0.3, 1);
+  will-change: transform;
+}
+
+.tilt-card[data-tilting] {
+  transition-duration: 90ms;
+}
+
+.foil {
+  position: absolute;
+  inset: 0;
+  pointer-events: none;
+  opacity: 0;
+  mix-blend-mode: color-dodge;
+  background-image:
+    radial-gradient(circle at var(--mx, 50%) var(--my, 50%), rgb(255 255 255 / 0.45), transparent 42%),
+    linear-gradient(
+      115deg,
+      transparent 18%,
+      rgb(130 219 132 / 0.35) 34%,
+      rgb(111 135 196 / 0.35) 50%,
+      rgb(213 140 112 / 0.35) 66%,
+      transparent 82%
     );
-    pointer-events: none;
-    z-index: 45;
+  background-size:
+    100% 100%,
+    250% 250%;
+  background-position:
+    center,
+    var(--mx, 50%) var(--my, 50%);
+  transition: opacity 300ms ease-out;
+}
+
+.tilt-card[data-tilting] .foil {
+  opacity: 0.55;
+}
+
+/* ----------------------------------------------------------------------------
+ * Reduced motion: keep every state change, drop the movement.
+ * ------------------------------------------------------------------------- */
+
+@media (prefers-reduced-motion: reduce) {
+  *,
+  *::before,
+  *::after {
+    animation-duration: 1ms !important;
+    animation-delay: 0ms !important;
+    animation-iteration-count: 1 !important;
+    transition-duration: 1ms !important;
+    scroll-behavior: auto !important;
   }
 
-  /* Retro Card Shadow */
-  .joker-shadow {
-    box-shadow: 8px 8px 0px 0px rgba(0, 0, 0, 0.8);
+  .tilt-card {
+    transform: none !important;
   }
 }

@@ -1,15 +1,13 @@
 import type { Metadata } from "next";
 
 export const metadata: Metadata = {
-  title: "DryBoss | Achievements",
+  title: "Achievements",
   description:
-    "Celebrate the milestones of Taiham AKA DryBoss, a dedicated developer and researcher. Explore key achievements in web development, machine learning, quantum computing, and open-source contributions that reflect a journey of innovation and impact.",
+    "Milestones of Taiham (DryBoss) in web development, machine learning, quantum computing, and open source.",
+  // Placeholder until the section is filled in: keep it out of search results.
+  robots: { index: false, follow: true },
 };
 
-export default function RootLayout({
-  children,
-}: Readonly<{
-  children: React.ReactNode;
-}>) {
+export default function AchievementsLayout({ children }: Readonly<{ children: React.ReactNode }>) {
   return <>{children}</>;
 }

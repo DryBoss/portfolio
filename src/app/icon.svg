@@ -1,0 +1,15 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 32 32">
+  <style>
+    .card { fill: #eeeade; stroke: #282828; }
+    .suit { fill: #282828; }
+    .mark { fill: #38ad5f; }
+    @media (prefers-color-scheme: dark) {
+      .card { fill: #c0bbb3; stroke: #0d0d0d; }
+    }
+  </style>
+  <rect class="card" x="5.5" y="2.5" width="21" height="27" rx="2.5" stroke-width="2.5" transform="rotate(-6 16 16)"/>
+  <g transform="rotate(-6 16 16)">
+    <path class="suit" d="M16 8.6c-1.7 2.3-5.1 4-5.1 6.7 0 1.5 1.2 2.7 2.7 2.7.9 0 1.7-.5 2.1-1.2-.2 1.4-.7 2.5-1.6 3.6h3.8c-.9-1.1-1.4-2.2-1.6-3.6.4.7 1.2 1.2 2.1 1.2 1.5 0 2.7-1.2 2.7-2.7 0-2.7-3.4-4.4-5.1-6.7Z"/>
+    <rect class="mark" x="8.5" y="5.5" width="3" height="3"/>
+  </g>
+</svg>

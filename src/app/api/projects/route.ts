@@ -1,9 +1,12 @@
-import { connectToDatabase } from "@/lib/db-connect";
-import { Project } from "@/lib/models/projects";
 import { NextResponse } from "next/server";
+import { apiError, CACHE_HEADERS } from "@/lib/api";
+import { getRawProjects } from "@/lib/data";
 
 export async function GET() {
-  await connectToDatabase();
-  const projectDetail = await Project.find({}).lean(); // Return all projects
-  return NextResponse.json(projectDetail); // ✅ Sends array
+  try {
+    const projects = await getRawProjects();
+    return NextResponse.json(projects, { headers: CACHE_HEADERS });
+  } catch (error) {
+    return apiError(error);
+  }
 }

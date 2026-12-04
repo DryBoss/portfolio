@@ -1,61 +1,68 @@
-import mongoose, { Connection } from "mongoose";
-import type { ConnectOptions } from "mongoose";
+import mongoose from "mongoose";
 
-const MONGODB_URI = process.env.MONGODB_URI as string;
-
-if (!MONGODB_URI) {
-  throw new Error("Please define the MONGODB_URI environment variable");
+/** MONGODB_URI is missing: a deployment/config problem, not a runtime blip. */
+export class DatabaseConfigError extends Error {
+  constructor() {
+    super("MONGODB_URI environment variable is not set.");
+    this.name = "DatabaseConfigError";
+  }
 }
 
-declare global {
-  // eslint-disable-next-line no-var
-  var mongoose:
-    | {
-        conn: Connection | null;
-        promise: Promise<Connection> | null;
-      }
-    | undefined;
+/** The database could not be reached or the query failed. */
+export class DatabaseUnavailableError extends Error {
+  constructor(message: string, options?: { cause?: unknown }) {
+    super(message, options);
+    this.name = "DatabaseUnavailableError";
+  }
 }
 
-let cached = global.mongoose;
+type MongooseCache = {
+  conn: typeof mongoose | null;
+  promise: Promise<typeof mongoose> | null;
+};
 
-if (!cached) {
-  cached = { conn: null, promise: null };
-  global.mongoose = cached;
-}
+// Reuse one connection across hot reloads (dev) and warm serverless invocations.
+const globalForMongoose = globalThis as typeof globalThis & {
+  __mongooseCache?: MongooseCache;
+};
+const cached: MongooseCache = (globalForMongoose.__mongooseCache ??= {
+  conn: null,
+  promise: null,
+});
 
-export async function connectToDatabase(): Promise<Connection> {
-  if (cached!.conn) {
-    return cached!.conn;
+const READY_STATE_DISCONNECTED = 0;
+
+export async function connectToDatabase(): Promise<typeof mongoose> {
+  // The URI is read lazily so a missing value never breaks module evaluation
+  // (which used to fail `next build` for every route importing this file).
+  const uri = process.env.MONGODB_URI;
+  if (!uri) throw new DatabaseConfigError();
+
+  // A connection that was established and later dropped must be re-created.
+  if (cached.conn && mongoose.connection.readyState === READY_STATE_DISCONNECTED) {
+    cached.conn = null;
+    cached.promise = null;
   }
 
-  if (!cached!.promise) {
-    const options: ConnectOptions = {};
+  if (cached.conn) return cached.conn;
 
-    cached!.promise = mongoose
-      .connect(MONGODB_URI, options)
-      .then((mongooseInstance) => {
-        const db = mongooseInstance.connection;
-
-        console.log("MongoDB URI:", MONGODB_URI);
-        console.log("Connecting to database:", mongoose.connection.name);
-
-        db.on("connected", () => {
-          console.log("MongoDB connected");
+  if (!cached.promise) {
+    cached.promise = mongoose
+      .connect(uri, {
+        // Fail fast instead of hanging a serverless function for 30s.
+        serverSelectionTimeoutMS: 6000,
+        connectTimeoutMS: 6000,
+        maxPoolSize: 5,
+      })
+      .catch((error: unknown) => {
+        // Never cache a rejected promise: the next request gets a fresh attempt.
+        cached.promise = null;
+        throw new DatabaseUnavailableError("Could not connect to MongoDB.", {
+          cause: error,
         });
-
-        db.on("error", (err) => {
-          console.error("MongoDB connection error:", err);
-        });
-
-        db.on("disconnected", () => {
-          console.log("MongoDB disconnected");
-        });
-
-        return db;
       });
   }
 
-  cached!.conn = await cached!.promise;
-  return cached!.conn;
+  cached.conn = await cached.promise;
+  return cached.conn;
 }

@@ -1,15 +1,12 @@
 import type { Metadata } from "next";
 
 export const metadata: Metadata = {
-  title: "Research - Taiham",
+  title: "Research",
   description:
-    "Research interests and publications from Taiham. Spanning machine learning, data science, and quantum computing.",
+    "Research interests and publications from Taiham (DryBoss), spanning machine learning, data science, and quantum computing.",
+  alternates: { canonical: "/research" },
 };
 
-export default function RootLayout({
-  children,
-}: Readonly<{
-  children: React.ReactNode;
-}>) {
+export default function ResearchLayout({ children }: Readonly<{ children: React.ReactNode }>) {
   return <>{children}</>;
 }

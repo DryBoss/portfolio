@@ -1,160 +1,204 @@
 "use client";
 
-import { useEffect, useState, useRef, Dispatch, SetStateAction } from "react";
-import gsap from "gsap";
-import { Draggable } from "gsap/Draggable";
-import { MorphSVGPlugin } from "gsap/MorphSVGPlugin";
+import { useCallback, useEffect, useRef, useState } from "react";
 
+import { THEME_TOGGLE_REQUEST } from "@/app/_appComponents/SiteEffects";
+import { playClick } from "@/app/_appComponents/theme/click-sound";
+import { originOf, toggleTheme, useTheme } from "@/app/_appComponents/theme/theme-store";
 import styles from "./themeToggle.module.css";
 
-interface ThemeToggleProps {
-  setDarkMode: Dispatch<SetStateAction<boolean>>;
-}
+const HINT_KEY = "lights-hint-seen";
 
-gsap.registerPlugin(Draggable, MorphSVGPlugin);
+const CORD_PATHS = [
+  "M123.228-28.56v150.493",
+  "M123.228-28.59s28 8.131 28 19.506-18.667 13.005-28 19.507c-9.333 6.502-28 8.131-28 19.506s28 19.507 28 19.507",
+  "M123.228-28.575s-20 16.871-20 28.468c0 11.597 13.333 18.978 20 28.468 6.667 9.489 20 16.87 20 28.467 0 11.597-20 28.468-20 28.468",
+  "M123.228-28.569s16 20.623 16 32.782c0 12.16-10.667 21.855-16 32.782-5.333 10.928-16 20.623-16 32.782 0 12.16 16 32.782 16 32.782",
+  "M123.228-28.563s-10 24.647-10 37.623c0 12.977 6.667 25.082 10 37.623 3.333 12.541 10 24.647 10 37.623 0 12.977-10 37.623-10 37.623",
+];
 
-export default function ThemeToggle({ setDarkMode }: ThemeToggleProps) {
+export default function ThemeToggle() {
   const cordsRef = useRef<SVGPathElement[]>([]);
   const hitRef = useRef<SVGCircleElement>(null);
   const dummyRef = useRef<SVGGElement>(null);
   const dummyCordRef = useRef<SVGLineElement>(null);
+  const bulbRef = useRef<SVGSVGElement>(null);
+  const [showHint, setShowHint] = useState(false);
+  const theme = useTheme();
 
-  const [mounted1, setMounted1] = useState(false);
-  const [mounted2, setMounted2] = useState(false);
-
-  useEffect(() => {
-    const timeout1 = setTimeout(() => {
-      setMounted1(true);
-    }, 700);
-    const timeout2 = setTimeout(() => {
-      setMounted2(true);
-    }, 500);
-
-    return () => {
-      clearTimeout(timeout1);
-      clearTimeout(timeout2);
-    };
+  /** Flip the lights; the reveal spreads out from the bulb. */
+  const flip = useCallback(() => {
+    playClick();
+    toggleTheme(originOf(bulbRef.current));
+    setShowHint(false);
+    try {
+      localStorage.setItem(HINT_KEY, "1");
+    } catch {
+      // Storage unavailable: the hint may show again next visit, harmless.
+    }
   }, []);
 
+  // Until GSAP has loaded (or if it never does) a "pull" just flips the lights.
+  const pullRef = useRef<() => void>(flip);
+
+  // First-time visitors get a small "pull me" tag once the bulb has dropped in.
   useEffect(() => {
-    const HIT = hitRef.current!;
-    const DUMMY = dummyRef.current!;
-    const DUMMY_CORD = dummyCordRef.current!;
-    const PROXY = document.createElement("div");
-
-    const isDark =
-      localStorage.theme === "dark" ||
-      (!("theme" in localStorage) &&
-        window.matchMedia("(prefers-color-scheme: dark)").matches);
-
-    const AUDIO = {
-      CLICK: new Audio("https://assets.codepen.io/605876/click.mp3"),
-    };
-    const STATE = {
-      ON: !isDark,
-    };
-    gsap.set(document.documentElement, { "--on": STATE.ON ? 1 : 0 });
-
-    const CORD_DURATION = 0.1;
-    const ENDX = DUMMY_CORD.getAttribute("x2")!;
-    const ENDY = DUMMY_CORD.getAttribute("y2")!;
-    let startX: number, startY: number;
-
-    const RESET = () => {
-      gsap.set(PROXY, {
-        x: ENDX,
-        y: ENDY,
-      });
-    };
-
-    RESET();
-
-    const CORD_TL = gsap.timeline({
-      paused: true,
-      onStart: () => {
-        STATE.ON = !STATE.ON;
-        setDarkMode(!STATE.ON);
-        localStorage.theme = STATE.ON ? "light" : "dark";
-        gsap.set(document.documentElement, { "--on": STATE.ON ? 1 : 0 });
-        gsap.set([DUMMY, HIT], { display: "none" });
-        gsap.set(cordsRef.current[0], { display: "block" });
-        AUDIO.CLICK.play();
-      },
-
-      onComplete: () => {
-        gsap.set([DUMMY, HIT], { display: "block" });
-        gsap.set(cordsRef.current[0], { display: "none" });
-        RESET();
-      },
-    });
-
-    for (let i = 1; i < cordsRef.current.length; i++) {
-      CORD_TL.add(
-        gsap.to(cordsRef.current[0], {
-          morphSVG: cordsRef.current[i],
-          duration: CORD_DURATION,
-          repeat: 1,
-          yoyo: true,
-        })
-      );
+    let seen = false;
+    try {
+      seen = localStorage.getItem(HINT_KEY) === "1";
+    } catch {
+      seen = false;
     }
+    if (seen) return;
+    const timer = window.setTimeout(() => setShowHint(true), 1800);
+    return () => window.clearTimeout(timer);
+  }, []);
 
-    Draggable.create(PROXY, {
-      trigger: HIT,
-      type: "x,y",
-      onPress: (e) => {
-        startX = e.x;
-        startY = e.y;
-      },
-      onDrag: function () {
-        gsap.set(DUMMY_CORD, {
-          attr: {
-            x2: this.x,
-            y2: this.y,
-          },
+  // The global "L" shortcut asks us first so the cord can be pulled visibly.
+  useEffect(() => {
+    const onRequest = (event: Event) => {
+      event.preventDefault();
+      pullRef.current();
+    };
+    window.addEventListener(THEME_TOGGLE_REQUEST, onRequest);
+    return () => window.removeEventListener(THEME_TOGGLE_REQUEST, onRequest);
+  }, []);
+
+  // Draggable pull cord. GSAP is loaded lazily so it never delays first paint,
+  // and everything it creates is torn down on unmount (React Strict Mode used
+  // to leave a second Draggable behind, making every pull toggle twice).
+  useEffect(() => {
+    let cancelled = false;
+    let teardown: (() => void) | undefined;
+    pullRef.current = flip;
+
+    Promise.all([import("gsap"), import("gsap/Draggable"), import("gsap/MorphSVGPlugin")])
+      .then(([{ gsap }, { Draggable }, { MorphSVGPlugin }]) => {
+        const HIT = hitRef.current;
+        const DUMMY = dummyRef.current;
+        const DUMMY_CORD = dummyCordRef.current;
+        const CORDS = cordsRef.current;
+        if (cancelled || !HIT || !DUMMY || !DUMMY_CORD || CORDS.length < 2) return;
+
+        gsap.registerPlugin(Draggable, MorphSVGPlugin);
+
+        const PROXY = document.createElement("div");
+        const ENDX = Number(DUMMY_CORD.getAttribute("x2"));
+        const ENDY = Number(DUMMY_CORD.getAttribute("y2"));
+        const CORD_DURATION = 0.1;
+        let draggable: Draggable | undefined;
+
+        const ctx = gsap.context(() => {
+          const reset = () => gsap.set(PROXY, { x: ENDX, y: ENDY });
+          reset();
+
+          const cordTimeline = gsap.timeline({
+            paused: true,
+            onStart: () => {
+              flip();
+              gsap.set([DUMMY, HIT], { display: "none" });
+              gsap.set(CORDS[0], { display: "block" });
+            },
+            onComplete: () => {
+              gsap.set([DUMMY, HIT], { display: "block" });
+              gsap.set(CORDS[0], { display: "none" });
+              reset();
+            },
+          });
+
+          for (let i = 1; i < CORDS.length; i++) {
+            cordTimeline.add(
+              gsap.to(CORDS[0], {
+                morphSVG: CORDS[i],
+                duration: CORD_DURATION,
+                repeat: 1,
+                yoyo: true,
+              }),
+            );
+          }
+
+          let startX = 0;
+          let startY = 0;
+
+          [draggable] = Draggable.create(PROXY, {
+            trigger: HIT,
+            type: "x,y",
+            onPress: (event: PointerEvent) => {
+              startX = event.x;
+              startY = event.y;
+            },
+            onDrag: function (this: Draggable) {
+              gsap.set(DUMMY_CORD, { attr: { x2: this.x, y2: this.y } });
+            },
+            onRelease: (event: PointerEvent) => {
+              const travelled = Math.hypot(event.x - startX, event.y - startY);
+              gsap.to(DUMMY_CORD, {
+                attr: { x2: ENDX, y2: ENDY },
+                duration: CORD_DURATION,
+                onComplete: () => {
+                  if (travelled > 50) cordTimeline.restart();
+                  else reset();
+                },
+              });
+            },
+          });
+
+          pullRef.current = () => {
+            if (!cordTimeline.isActive()) cordTimeline.restart();
+          };
         });
-      },
-      onRelease: function (e) {
-        const DISTX = Math.abs(e.x - startX);
-        const DISTY = Math.abs(e.y - startY);
-        const TRAVELLED = Math.sqrt(DISTX * DISTX + DISTY * DISTY);
-        gsap.to(DUMMY_CORD, {
-          attr: { x2: ENDX, y2: ENDY },
-          duration: CORD_DURATION,
-          onComplete: () => {
-            if (TRAVELLED > 50) {
-              CORD_TL.restart();
-            } else {
-              RESET();
-            }
-          },
-        });
-      },
-    });
-  }, [setDarkMode]);
+
+        teardown = () => {
+          draggable?.kill();
+          ctx.revert();
+        };
+      })
+      .catch(() => {
+        // GSAP failed to load (offline, blocked chunk): the button and the
+        // L shortcut still toggle the lights through `flip`.
+      });
+
+    return () => {
+      cancelled = true;
+      teardown?.();
+      pullRef.current = flip;
+    };
+  }, [flip]);
 
   return (
-    <div className={`z-100`}>
+    <div>
+      {/* Keyboard / screen-reader access to the same switch. */}
+      <button
+        type="button"
+        role="switch"
+        aria-checked={theme === "light"}
+        aria-label="Lights"
+        aria-keyshortcuts="L"
+        onClick={() => pullRef.current()}
+        className="sr-only focus:not-sr-only focus:fixed focus:right-24 focus:top-14 focus:z-50 focus:border-2 focus:border-black focus:bg-card-white focus:px-3 focus:py-2 focus:text-[10px] focus:font-black focus:uppercase focus:tracking-[0.2em] focus:text-black"
+      >
+        Pull the cord (L)
+      </button>
+
+      {showHint && (
+        // Sits in the empty band left of the bulb, pointing at the cord.
+        <div aria-hidden="true" className="animate-fade-in pointer-events-none fixed right-[152px] top-[60px] z-30 hidden lg:block">
+          <span className="animate-wobble inline-block border-2 border-black bg-card-white px-2 py-1 text-[10px] font-black uppercase tracking-[0.25em] text-black shadow-[3px_3px_0px_0px_rgba(0,0,0,1)]">
+            Pull the cord →
+          </span>
+        </div>
+      )}
+
       <svg
-        className={`${styles["toggle-scene"]} ${
-          styles["toggle-scene__cords"]
-        } transition-all duration-1000 ease-out transform ${
-          mounted1 ? "translate-y-0" : "-translate-y-1000"
-        }`}
+        aria-hidden="true"
+        className={`${styles["toggle-scene"]} ${styles["toggle-scene__cords"]} z-30 pointer-events-none animate-drop-in [animation-delay:700ms] [animation-duration:1000ms]`}
         xmlns="http://www.w3.org/2000/svg"
         preserveAspectRatio="xMinYMin"
         viewBox="0 0 197.451 481.081"
       >
         <defs>
           {["a", "b", "c", "d", "e"].map((id) => (
-            <marker
-              key={id}
-              id={id}
-              orient="auto"
-              overflow="visible"
-              refX="0"
-              refY="0"
-            >
+            <marker key={id} id={id} orient="auto" overflow="visible" refX="0" refY="0">
               <path
                 className={styles["toggle-scene__cord-end"]}
                 fillRule="evenodd"
@@ -166,13 +210,7 @@ export default function ThemeToggle({ setDarkMode }: ThemeToggleProps) {
         </defs>
 
         <g className={styles["toggle-scene__cords"]}>
-          {[
-            "M123.228-28.56v150.493",
-            "M123.228-28.59s28 8.131 28 19.506-18.667 13.005-28 19.507c-9.333 6.502-28 8.131-28 19.506s28 19.507 28 19.507",
-            "M123.228-28.575s-20 16.871-20 28.468c0 11.597 13.333 18.978 20 28.468 6.667 9.489 20 16.87 20 28.467 0 11.597-20 28.468-20 28.468",
-            "M123.228-28.569s16 20.623 16 32.782c0 12.16-10.667 21.855-16 32.782-5.333 10.928-16 20.623-16 32.782 0 12.16 16 32.782 16 32.782",
-            "M123.228-28.563s-10 24.647-10 37.623c0 12.977 6.667 25.082 10 37.623 3.333 12.541 10 24.647 10 37.623 0 12.977-10 37.623-10 37.623",
-          ].map((d, i) => (
+          {CORD_PATHS.map((d, i) => (
             <path
               key={i}
               ref={(el) => {
@@ -188,10 +226,7 @@ export default function ThemeToggle({ setDarkMode }: ThemeToggleProps) {
             />
           ))}
 
-          <g
-            ref={dummyRef}
-            className={`${styles.line} ${styles["toggle-scene__dummy-cord"]}`}
-          >
+          <g ref={dummyRef} className={styles["toggle-scene__dummy-cord"]}>
             <line
               ref={dummyCordRef}
               markerEnd="url(#a)"
@@ -213,12 +248,11 @@ export default function ThemeToggle({ setDarkMode }: ThemeToggleProps) {
           />
         </g>
       </svg>
+
       <svg
-        className={`${styles["toggle-scene__bulb"]} ${styles.bulb} ${
-          styles["toggle-scene"]
-        } transition-all duration-1000 transform ${
-          mounted2 ? "translate-y-0" : "-translate-y-500"
-        }`}
+        ref={bulbRef}
+        aria-hidden="true"
+        className={`${styles["toggle-scene__bulb"]} ${styles["toggle-scene"]} z-30 pointer-events-none animate-drop-in [animation-delay:500ms] [animation-duration:1000ms]`}
         xmlns="http://www.w3.org/2000/svg"
         viewBox="0 0 197.451 481.081"
       >
@@ -265,12 +299,7 @@ export default function ThemeToggle({ setDarkMode }: ThemeToggleProps) {
             strokeWidth="4.677"
             d="M-774.546 827.629s12.917-13.473 29.203-13.412c16.53.062 29.203 13.412 29.203 13.412v53.6s-8.825 16-29.203 16c-21.674 0-29.203-16-29.203-16z"
           />
-          <g
-            className={styles["bulb__filament"]}
-            fill="none"
-            strokeLinecap="round"
-            strokeWidth="5"
-          >
+          <g className={styles["bulb__filament"]} fill="none" strokeLinecap="round" strokeWidth="5">
             <path d="M-752.914 823.875l-8.858-33.06" />
             <path d="M-737.772 823.875l8.858-33.06" />
           </g>

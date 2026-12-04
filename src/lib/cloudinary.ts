@@ -12,21 +12,24 @@
 type CloudinaryOptions = {
   width?: number;
   height?: number;
-  crop?: "fill" | "fit" | "scale" | "thumb";
+  crop?: "fill" | "fit" | "scale" | "thumb" | "limit";
 };
+
+export function isCloudinaryUrl(url: string): boolean {
+  return Boolean(url) && url.includes("res.cloudinary.com") && url.includes("/upload/");
+}
 
 export function optimizeCloudinaryUrl(
   url: string,
-  { width, height, crop = "fill" }: CloudinaryOptions = {},
+  { width, height, crop }: CloudinaryOptions = {},
 ): string {
-  if (!url || !url.includes("res.cloudinary.com") || !url.includes("/upload/")) {
-    return url;
-  }
+  if (!isCloudinaryUrl(url)) return url;
 
   const transforms = ["f_auto", "q_auto"];
-  if (width) transforms.push(`w_${width}`);
-  if (height) transforms.push(`h_${height}`);
-  if (width || height) transforms.push(`c_${crop}`);
+  if (width) transforms.push(`w_${Math.round(width)}`);
+  if (height) transforms.push(`h_${Math.round(height)}`);
+  // Width-only requests use "limit" so small originals are never upscaled.
+  if (width || height) transforms.push(`c_${crop ?? (width && height ? "fill" : "limit")}`);
 
   return url.replace("/upload/", `/upload/${transforms.join(",")}/`);
 }

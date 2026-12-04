@@ -1,84 +1,92 @@
-"use client";
-
-import { useState, useEffect } from "react";
-
 import Menu from "./_homeComponents/menu";
 import ThemeToggle from "./_homeComponents/themeToggleComponent/themeToggle";
 import Intro from "./_homeComponents/intro";
 import Featured from "./_homeComponents/featured";
 import Status from "./_homeComponents/status";
+import TableBackdrop from "./_appComponents/TableBackdrop";
 
-export default function Home() {
-  const [mounted, setMounted] = useState(false);
-  const [darkMode, setDarkMode] = useState(false);
+import { getFeatureCards, settle, type FeatureCard } from "@/lib/data";
+import { site } from "@/lib/site";
 
-  useEffect(() => {
-    setMounted(true);
-    const isDark =
-      localStorage.theme === "dark" ||
-      (!("theme" in localStorage) &&
-        window.matchMedia("(prefers-color-scheme: dark)").matches);
+// Statically rendered, refreshed in the background at most once a minute.
+export const revalidate = 60;
 
-    setDarkMode(isDark);
-  }, []);
-
-  if (!mounted) {
-    return <div className="h-screen w-full bg-primary-light" />;
+/** Fisher–Yates: every regeneration deals the highlights in a new order. */
+function shuffle<T>(items: T[]): T[] {
+  const deck = [...items];
+  for (let i = deck.length - 1; i > 0; i--) {
+    const j = Math.floor(Math.random() * (i + 1));
+    [deck[i], deck[j]] = [deck[j], deck[i]];
   }
+  return deck;
+}
+
+const personJsonLd = {
+  "@context": "https://schema.org",
+  "@type": "Person",
+  name: site.name,
+  alternateName: site.handle,
+  url: site.url.toString(),
+  email: `mailto:${site.email}`,
+  jobTitle: `${site.role} & ${site.secondaryRole}`,
+  knowsAbout: ["Web development", "Machine learning", "Data science", "Quantum computing"],
+  sameAs: [site.links.linkedin, site.links.github, site.links.researchgate],
+};
+
+export default async function Home() {
+  const { data: features } = await settle<FeatureCard[]>(getFeatureCards, []);
+  const deck = shuffle(features);
 
   return (
-    <div
-      className={`${darkMode ? "dark" : ""} h-screen w-full overflow-hidden selection:bg-orange-400`}
-    >
-      {/* 1. Global CRT Scanline Overlay */}
-      <div className="pointer-events-none fixed inset-0 z-[100] opacity-[0.03] bg-[linear-gradient(rgba(18,16,16,0)_50%,rgba(0,0,0,0.25)_50%),linear-gradient(90deg,rgba(255,0,0,0.06),rgba(0,255,0,0.02),rgba(0,0,255,0.06))] bg-[length:100%_2px,3px_100%]" />
+    <div className="relative min-h-dvh overflow-x-clip">
+      <Status />
+      <ThemeToggle />
+      <Menu />
 
-      <div className="relative h-full w-full bg-primary-light dark:bg-primary-dark transition-none duration-0 flex justify-center items-center overflow-hidden">
-        {/* Navigation & Utilities - Treated as UI HUD elements */}
-        <div className="z-50">
-          <Menu />
-          <ThemeToggle setDarkMode={setDarkMode} />
-          <Status />
-        </div>
+      <TableBackdrop variant="home" />
 
-        {/* Decorative Background Elements (Card Backs) */}
-        <div className="absolute top-[-10%] left-[-5%] w-96 h-[30rem] border-[4px] border-black/5 dark:border-white/5 rounded-3xl rotate-12 pointer-events-none" />
-        <div className="absolute bottom-[-10%] right-[-5%] w-96 h-[30rem] border-[4px] border-black/5 dark:border-white/5 rounded-3xl -rotate-12 pointer-events-none" />
-
-        {/* Main Split Layout */}
-        <div className="flex w-full h-full max-w-[1920px] mx-auto relative z-10">
-          {/* Left Side: Intro (The "Current Hand") */}
-          <div className="flex-[3] flex items-center justify-center p-8 md:p-16 relative">
-            <div className="transform -rotate-1 transition-transform duration-500 hover:rotate-0 w-full max-w-4xl">
-              <div className="bg-primary-light dark:bg-primary-dark border-[3px] border-black dark:border-white p-8 md:p-12 shadow-[12px_12px_0px_0px_rgba(0,0,0,1)] dark:shadow-[12px_12px_0px_0px_rgba(255,255,255,0.05)] relative group">
-                {/* Card Corner Accents */}
-                <div className="absolute top-2 left-2 w-6 h-6 border-t-2 border-l-2 border-black/20 dark:border-white/20" />
-                <div className="absolute bottom-2 right-2 w-6 h-6 border-b-2 border-r-2 border-black/20 dark:border-white/20" />
-
-                <Intro />
-              </div>
+      <main
+        id="main"
+        tabIndex={-1}
+        className="relative z-10 mx-auto flex min-h-dvh w-full max-w-[1920px] flex-col items-center gap-14 px-4 pb-60 pt-24 outline-none sm:px-8 lg:flex-row lg:gap-0 lg:px-0 lg:pb-28 lg:pt-14"
+      >
+        {/* Left: the intro card (the "current hand") */}
+        <section aria-label="Introduction" className="flex w-full items-center justify-center lg:flex-[3] lg:p-16">
+          <div className="w-full max-w-4xl -rotate-1 transition-[rotate] duration-500 hover:rotate-0">
+            <div className="animate-rise-in relative border-[3px] border-black bg-primary-light p-6 shadow-[12px_12px_0px_0px_rgba(0,0,0,1)] [animation-delay:100ms] dark:border-white dark:bg-primary-dark dark:shadow-[12px_12px_0px_0px_rgba(255,255,255,0.05)] sm:p-8 md:p-12">
+              {/* Card corner accents */}
+              <div aria-hidden="true" className="absolute left-2 top-2 h-6 w-6 border-l-2 border-t-2 border-black/20 dark:border-white/20" />
+              <div aria-hidden="true" className="absolute bottom-2 right-2 h-6 w-6 border-b-2 border-r-2 border-black/20 dark:border-white/20" />
+              <Intro />
             </div>
           </div>
+        </section>
 
-          {/* Right Side: Featured Projects (The "Shop Tray") */}
-          <div className="hidden lg:flex flex-[2] items-center justify-center relative px-8">
-            {/* Vertical Dotted Divider with a Label */}
-            <div className="absolute left-0 top-1/2 -translate-y-1/2 flex flex-col items-center gap-4">
-              <div className="h-32 w-[2px] bg-gradient-to-b from-transparent via-black/20 dark:via-white/20 to-transparent border-l-2 border-dashed border-black/20 dark:border-white/20" />
-              <span className="text-[10px] font-bold uppercase tracking-[0.5em] rotate-90 opacity-30 origin-center whitespace-nowrap">
-                Featured_Access
-              </span>
-              <div className="h-32 w-[2px] bg-gradient-to-t from-transparent via-black/20 dark:via-white/20 to-transparent border-l-2 border-dashed border-black/20 dark:border-white/20" />
-            </div>
+        {/* Right: featured highlights (the "shop tray") */}
+        <section aria-label="Featured" className="relative flex w-full items-center justify-center lg:flex-[2] lg:px-8">
+          {/* Vertical dotted divider with a label */}
+          <div aria-hidden="true" className="absolute left-0 top-1/2 hidden w-px -translate-y-1/2 flex-col items-center gap-4 lg:flex">
+            <div className="h-32 w-[2px] border-l-2 border-dashed border-black/20 dark:border-white/20" />
+            <span className="origin-center rotate-90 whitespace-nowrap text-[10px] font-bold uppercase tracking-[0.5em] opacity-30">
+              Featured_Access
+            </span>
+            <div className="h-32 w-[2px] border-l-2 border-dashed border-black/20 dark:border-white/20" />
+          </div>
 
-            <div className="w-full transform rotate-1 transition-all duration-500 hover:rotate-0 hover:scale-[1.02]">
-              <div className="bg-black/[0.02] dark:bg-white/[0.02] border-2 border-dashed border-black/10 dark:border-white/10 p-10 rounded-[2rem] relative">
-                <Featured />
-              </div>
+          <div className="animate-slide-in-right rotate-1 transition-[rotate,scale] duration-500 [animation-delay:1000ms] hover:rotate-0 hover:scale-[1.02]">
+            <div className="relative rounded-[2rem] border-2 border-dashed border-black/10 bg-black/[0.02] p-6 dark:border-white/10 dark:bg-white/[0.02] sm:p-10">
+              <Featured features={deck} />
             </div>
           </div>
-        </div>
-      </div>
+        </section>
+      </main>
+
+      <script
+        type="application/ld+json"
+        dangerouslySetInnerHTML={{
+          __html: JSON.stringify(personJsonLd).replace(/</g, "\\u003c"),
+        }}
+      />
     </div>
   );
 }

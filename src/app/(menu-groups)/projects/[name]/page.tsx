@@ -1,257 +1,138 @@
-"use client";
-import { useParams, useRouter } from "next/navigation";
-import Link from "next/link";
-import { useEffect, useState } from "react";
-import { optimizeCloudinaryUrl } from "@/lib/cloudinary";
+import type { Metadata } from "next";
+import { notFound, permanentRedirect } from "next/navigation";
 
-function formatProjectName(slug: string) {
-  if (!slug) return "";
-  return slug.replace(/-/g, " ").replace(/\b\w/g, (char) => char.toUpperCase());
+import PageShell from "@/app/_appComponents/PageShell";
+import { eyebrow } from "@/app/_appComponents/ui";
+import {
+  getProjectBySlug,
+  getProjects,
+  settle,
+  type ProjectPageData,
+  type ProjectSummary,
+} from "@/lib/data";
+import { site } from "@/lib/site";
+import Gallery from "../_projectsComponent/gallery";
+import {
+  CategoryBadges,
+  Description,
+  ProjectLinks,
+  ProjectPager,
+  SuitIndex,
+  TechTags,
+} from "../_projectsComponent/projectDetail";
+
+type Props = { params: Promise<{ name: string }> };
+
+// Every known project is prerendered at build time; new ones render on first
+// visit. All of them refresh in the background at most once a minute.
+export const revalidate = 60;
+
+export async function generateStaticParams() {
+  const { data } = await settle<ProjectSummary[]>(getProjects, []);
+  return data.map((project) => ({ name: project.slug }));
 }
 
-type ProjectDetails = {
-  name: string;
-  description: string;
-  technologies: string[];
-  links: { [key: string]: string };
-  images: string[];
-};
+function loadProject(slug: string) {
+  return settle<ProjectPageData | null>(() => getProjectBySlug(slug), null);
+}
 
-export default function ProjectPage() {
-  const router = useRouter();
-  const params = useParams();
-  const name = params.name as string;
+/** First ~155 characters of the description, cut on a word boundary. */
+function summarize(text: string, max = 155): string {
+  const flat = text.replace(/\s+/g, " ").trim();
+  if (flat.length <= max) return flat;
+  const cut = flat.lastIndexOf(" ", max - 1);
+  return `${flat.slice(0, cut > 0 ? cut : max - 1).trimEnd()}…`;
+}
 
-  const [projectDetails, setProjectDetails] = useState<ProjectDetails | null>(
-    null,
-  );
-  const [loading, setLoading] = useState(true);
-  const [show, setShow] = useState(false);
-  const [currentImage, setCurrentImage] = useState(0);
-  const [isDarkMode, setIsDarkMode] = useState(false);
+export async function generateMetadata({ params }: Props): Promise<Metadata> {
+  const { name } = await params;
+  const { data } = await loadProject(name);
+  if (!data) return { title: "Card not found" };
 
-  useEffect(() => {
-    const isDark =
-      localStorage.theme === "dark" ||
-      (!("theme" in localStorage) &&
-        window.matchMedia("(prefers-color-scheme: dark)").matches);
-    setIsDarkMode(isDark);
-  }, []);
+  const { project } = data;
+  const description =
+    summarize(project.description) || `${project.name}, a project by ${site.name} (${site.handle}).`;
+  const url = `/projects/${project.slug}`;
 
-  useEffect(() => {
-    if (!name) return;
-    setLoading(true);
-    fetch(`/api/projects/${encodeURIComponent(formatProjectName(name))}`)
-      .then((res) => res.json())
-      .then((data) => {
-        setProjectDetails(data);
-        setLoading(false);
-      })
-      .catch(() => setLoading(false));
-  }, [name]);
-
-  useEffect(() => {
-    const timeout = setTimeout(() => setShow(true), 10);
-    return () => clearTimeout(timeout);
-  }, []);
-
-  const handleBack = () => {
-    if (window.history.length > 1) {
-      router.back();
-    } else {
-      router.push("/");
-    }
+  return {
+    title: project.name,
+    description,
+    alternates: { canonical: url },
+    openGraph: {
+      type: "article",
+      siteName: `${site.handle} · ${site.name}`,
+      title: project.name,
+      description,
+      url,
+    },
+    twitter: { card: "summary_large_image", title: project.name, description },
   };
+}
 
-  const hasImages = projectDetails?.images && projectDetails.images.length > 0;
+export default async function ProjectPage({ params }: Props) {
+  const { name } = await params;
+  const { data } = await loadProject(name);
+  if (!data) notFound();
 
-  if (loading) {
-    return (
-      <main
-        className={`${isDarkMode ? "dark" : ""} h-screen w-full bg-primary-light dark:bg-primary-dark flex items-center justify-center`}
-      >
-        <div className="text-sm font-bold uppercase tracking-[0.3em] animate-pulse border-2 border-black dark:border-white p-10 shadow-[10px_10px_0px_0px_rgba(0,0,0,1)] dark:shadow-[10px_10px_0px_0px_rgba(255,255,255,0.1)]">
-          [ Fetching Data Stream... ]
-        </div>
-      </main>
-    );
-  }
+  const { project, previous, next } = data;
+
+  // Old-style or differently-cased links land on the one canonical URL.
+  if (project.slug !== name) permanentRedirect(`/projects/${project.slug}`);
 
   return (
-    <main
-      className={`${isDarkMode ? "dark" : ""} min-h-screen w-full bg-primary-light dark:bg-primary-dark text-primary-dark dark:text-primary-light flex flex-col items-center p-4 md:p-12 overflow-x-hidden selection:bg-orange-400`}
+    <PageShell
+      crumbs={[{ label: "Projects", href: "/projects" }, { label: project.name }]}
+      backHref="/projects"
+      backLabel="Back to deck"
+      backdrop="projects"
     >
-      {/* CRT Overlay for consistent "Screen" feel */}
-      <div className="pointer-events-none fixed inset-0 z-50 opacity-[0.02] bg-[linear-gradient(rgba(18,16,16,0)_50%,rgba(0,0,0,0.25)_50%),linear-gradient(90deg,rgba(255,0,0,0.06),rgba(0,255,0,0.02),rgba(0,0,255,0.06))] bg-[length:100%_2px,3px_100%]" />
-
-      {/* 1. TOP NAVIGATION */}
-      <nav className="w-full max-w-6xl flex justify-between items-center mb-16 relative z-10">
-        <button
-          onClick={handleBack}
-          className="px-6 py-2 text-xs font-bold uppercase tracking-widest border-2 border-black dark:border-white transition-all hover:-translate-y-1 hover:-translate-x-1 shadow-[4px_4px_0px_0px_rgba(0,0,0,1)] dark:shadow-[4px_4px_0px_0px_rgba(255,255,255,0.1)] active:translate-y-0 active:shadow-none bg-primary-light dark:bg-primary-dark"
-        >
-          Back to Deck
-        </button>
-        <div className="hidden md:block text-[10px] font-bold opacity-30 tracking-[0.5em] uppercase border-b-2 border-black/10 dark:border-white/10 pb-1">
-          Archive // {name.toUpperCase()}
-        </div>
-      </nav>
-
-      {/* 2. MAIN CONTENT AREA */}
-      <div
-        className={`w-full max-w-6xl transform transition-all duration-700 ease-out ${show ? "translate-y-0 opacity-100" : "translate-y-12 opacity-0"} relative z-10`}
-      >
-        {/* HEADER - Styled as a thick Placard */}
-        <header className="mb-16 border-l-8 border-black dark:border-white pl-8 py-4 bg-black/[0.02] dark:bg-white/[0.02]">
-          <h1 className="text-4xl md:text-7xl font-black uppercase tracking-tight leading-none mb-6">
-            {projectDetails?.name}
-          </h1>
-
-          <div className="flex flex-wrap gap-2">
-            {projectDetails?.technologies.map((tech) => (
-              <span
-                key={tech}
-                className="px-3 py-1 text-[10px] font-bold uppercase tracking-widest border-2 border-black dark:border-white bg-primary-light dark:bg-primary-dark"
-              >
-                {tech}
-              </span>
-            ))}
+      <article className="animate-rise-in">
+        {/* HEADER: a thick placard */}
+        <header className="mb-14 border-l-8 border-black bg-black/[0.02] py-4 pl-6 dark:border-white dark:bg-white/[0.02] md:pl-8">
+          <div className="mb-5 flex flex-wrap items-center gap-4">
+            <SuitIndex rank={project.rank} categories={project.categories} />
+            <CategoryBadges categories={project.categories} />
           </div>
+          <h1 className="mb-6 text-4xl font-black uppercase leading-none tracking-tight [overflow-wrap:anywhere] md:text-7xl">
+            {project.name}
+          </h1>
+          <TechTags technologies={project.technologies} solid />
         </header>
 
-        {/* MEDIA SECTION - The "Master Card" */}
-        <section className="relative w-full aspect-video border-2 border-black dark:border-white shadow-[12px_12px_0px_0px_rgba(0,0,0,1)] dark:shadow-[12px_12px_0px_0px_rgba(255,255,255,0.05)] mb-20 bg-black overflow-hidden group">
-          {hasImages ? (
-            <>
-              <img
-                src={optimizeCloudinaryUrl(
-                  projectDetails.images[currentImage],
-                  {
-                    width: 1600,
-                  },
-                )}
-                alt={`${projectDetails.name} screenshot ${currentImage + 1} of ${projectDetails.images.length}`}
-                loading="lazy"
-                decoding="async"
-                className="w-full h-full object-cover transition-transform duration-700 group-hover:scale-105"
-              />
-              {/* Scanline effect specifically for the image */}
-              <div className="absolute inset-0 bg-[linear-gradient(transparent_50%,rgba(0,0,0,0.1)_50%)] bg-[length:100%_4px] pointer-events-none" />
-
-              {projectDetails.images.length > 1 && (
-                <>
-                  <button
-                    onClick={() =>
-                      setCurrentImage(
-                        (prev) =>
-                          (prev - 1 + projectDetails.images.length) %
-                          projectDetails.images.length,
-                      )
-                    }
-                    aria-label="Previous image"
-                    className="absolute left-4 top-1/2 -translate-y-1/2 w-10 h-10 flex items-center justify-center bg-primary-light dark:bg-primary-dark text-current border-2 border-black dark:border-white font-bold hover:bg-black hover:text-white dark:hover:bg-white dark:hover:text-black transition-all shadow-[3px_3px_0px_0px_rgba(0,0,0,1)] active:shadow-none active:translate-x-[2px] active:translate-y-[2px] opacity-0 group-hover:opacity-100 md:opacity-100"
-                  >
-                    {"<"}
-                  </button>
-                  <button
-                    onClick={() =>
-                      setCurrentImage(
-                        (prev) => (prev + 1) % projectDetails.images.length,
-                      )
-                    }
-                    aria-label="Next image"
-                    className="absolute right-4 top-1/2 -translate-y-1/2 w-10 h-10 flex items-center justify-center bg-primary-light dark:bg-primary-dark text-current border-2 border-black dark:border-white font-bold hover:bg-black hover:text-white dark:hover:bg-white dark:hover:text-black transition-all shadow-[3px_3px_0px_0px_rgba(0,0,0,1)] active:shadow-none active:translate-x-[2px] active:translate-y-[2px] opacity-0 group-hover:opacity-100 md:opacity-100"
-                  >
-                    {">"}
-                  </button>
-                  <div className="absolute bottom-4 right-4 flex gap-1.5">
-                    {projectDetails.images.map((_, i) => (
-                      <span
-                        key={i}
-                        className={`w-2 h-2 border border-black dark:border-white ${
-                          i === currentImage
-                            ? "bg-black dark:bg-white"
-                            : "bg-transparent"
-                        }`}
-                      />
-                    ))}
-                  </div>
-                </>
-              )}
-            </>
-          ) : (
-            <div className="w-full h-full flex flex-col items-center justify-center opacity-30 italic">
-              <span className="text-sm font-bold tracking-[0.4em]">
-                [ NO SIGNAL ]
-              </span>
-            </div>
-          )}
-          {/* Decorative Corner Tab */}
-          <div className="absolute top-0 right-0 w-12 h-12 bg-black dark:bg-white rotate-45 translate-x-6 -translate-y-6" />
+        {/* MEDIA: the master card */}
+        <section aria-label="Screenshots" className="relative mb-20">
+          <Gallery
+            key={project.slug}
+            images={project.images}
+            name={project.name}
+            preloadFirst
+            sizes="(min-width: 1152px) 1088px, 94vw"
+          />
+          <div aria-hidden="true" className="pointer-events-none absolute -right-3 -top-3 h-8 w-8 rotate-45 bg-black dark:bg-white" />
         </section>
 
-        {/* INFO SECTION */}
-        <section className="grid lg:grid-cols-3 gap-16 mb-24">
-          <div className="lg:col-span-2">
-            <div className="flex items-center gap-4 mb-8">
-              <h3 className="text-xs font-bold uppercase tracking-[0.3em] opacity-40">
+        {/* INFO */}
+        <div className="mb-20 grid gap-16 lg:grid-cols-3">
+          <section aria-labelledby="documentation" className="lg:col-span-2">
+            <div className="mb-8 flex items-center gap-4">
+              <h2 id="documentation" className={eyebrow}>
                 Documentation
-              </h3>
-              <div className="h-[1px] flex-grow bg-black/10 dark:bg-white/10" />
+              </h2>
+              <div className="h-px flex-grow bg-black/15 dark:bg-white/15" />
             </div>
-            <article className="max-w-none">
-              <p className="text-xl md:text-2xl leading-relaxed font-medium whitespace-pre-line opacity-90">
-                {projectDetails?.description}
-              </p>
-            </article>
-          </div>
+            <Description text={project.description} className="text-lg font-medium opacity-90 md:text-xl" />
+          </section>
 
-          <aside className="flex flex-col gap-4">
-            <h3 className="text-xs font-bold uppercase tracking-[0.3em] opacity-40 mb-4">
+          <aside aria-labelledby="external-access" className="flex flex-col gap-4">
+            <h2 id="external-access" className={`${eyebrow} mb-4`}>
               External_Access
-            </h3>
-            {Object.entries(projectDetails?.links ?? {}).map(
-              ([title, link]) => (
-                <Link
-                  key={title}
-                  href={link}
-                  target="_blank"
-                  className={`
-                  w-full text-center py-4 text-sm font-bold uppercase tracking-[0.2em] border-2 border-black dark:border-white transition-all 
-                  hover:-translate-y-1 hover:-translate-x-1 shadow-[5px_5px_0px_0px_rgba(0,0,0,1)] dark:shadow-[5px_5px_0px_0px_rgba(255,255,255,0.05)]
-                  active:translate-y-0 active:translate-x-0 active:shadow-none
-                  ${
-                    title.toLowerCase().includes("source") ||
-                    title.toLowerCase().includes("github")
-                      ? "bg-black text-white dark:bg-white dark:text-black"
-                      : "bg-primary-light dark:bg-transparent text-black dark:text-white"
-                  }
-                `}
-                >
-                  {title}
-                </Link>
-              ),
-            )}
+            </h2>
+            <ProjectLinks links={project.links} layout="column" />
           </aside>
-        </section>
-      </div>
+        </div>
 
-      <footer className="w-full max-w-6xl mt-auto py-8 border-t-2 border-black/5 dark:border-white/5 text-center opacity-20 text-[10px] font-bold uppercase tracking-[0.5em]">
-        End of Transmission // {new Date().getFullYear()}
-      </footer>
-
-      <style jsx global>{`
-        ::-webkit-scrollbar {
-          width: 8px;
-        }
-        ::-webkit-scrollbar-track {
-          background: transparent;
-        }
-        ::-webkit-scrollbar-thumb {
-          background: ${isDarkMode ? "white" : "black"};
-          border: 2px solid ${isDarkMode ? "#0a0a0a" : "#ffffff"};
-        }
-      `}</style>
-    </main>
+        <ProjectPager previous={previous} next={next} />
+      </article>
+    </PageShell>
   );
 }

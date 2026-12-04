@@ -1,16 +1,13 @@
-"use client";
-
 export default function Title() {
   return (
-    <div
-      className={`p-5 text-primary-dark dark:text-primary-light flex items-center transition-none duration-0`}
-    >
-      {/* Updated SVG to match the 'projects' menu icon */}
+    <div className="flex items-center p-5 text-primary-dark dark:text-primary-light">
+      {/* Same rocket as the "projects" card in the home menu */}
       <svg
         xmlns="http://www.w3.org/2000/svg"
         viewBox="0 0 32 32"
         fill="currentColor"
-        className="w-10 h-10 md:w-12 md:h-12 mx-6"
+        aria-hidden="true"
+        className="mx-6 h-10 w-10 md:h-12 md:w-12"
       >
         <g transform="translate(4, 4)">
           <path
@@ -22,16 +19,7 @@ export default function Title() {
         </g>
       </svg>
 
-      <h1
-        // Typography: Bold, Uppercase, Tracking-widest to match "PROJECTS"
-        // Animation: Smooth width transition for typing, instant color change
-        className={`
-          text-3xl font-bold uppercase tracking-widest
-          overflow-hidden whitespace-nowrap 
-        `}
-      >
-        Projects
-      </h1>
+      <h1 className="whitespace-nowrap text-3xl font-bold uppercase tracking-widest">Projects</h1>
     </div>
   );
 }

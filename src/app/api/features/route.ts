@@ -1,9 +1,12 @@
-import { connectToDatabase } from "@/lib/db-connect";
-import { Feature } from "@/lib/models/features";
 import { NextResponse } from "next/server";
+import { apiError, CACHE_HEADERS } from "@/lib/api";
+import { getRawFeatures } from "@/lib/data";
 
 export async function GET() {
-  await connectToDatabase();
-  const featureDetail = await Feature.find({}).lean(); // Return all features
-  return NextResponse.json(featureDetail); // ✅ Sends array
+  try {
+    const features = await getRawFeatures();
+    return NextResponse.json(features, { headers: CACHE_HEADERS });
+  } catch (error) {
+    return apiError(error);
+  }
 }
