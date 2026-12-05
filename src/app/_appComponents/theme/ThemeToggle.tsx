@@ -1,36 +1,70 @@
 "use client";
 
+import { usePathname } from "next/navigation";
 import { useCallback, useEffect, useRef, useState } from "react";
 
 import { THEME_TOGGLE_REQUEST } from "@/app/_appComponents/SiteEffects";
-import { playClick } from "@/app/_appComponents/theme/click-sound";
-import { originOf, toggleTheme, useTheme } from "@/app/_appComponents/theme/theme-store";
+import { ArrowRightIcon } from "@/app/_appComponents/icons";
+import { cx, sticker } from "@/app/_appComponents/ui";
+import { playClick } from "./click-sound";
+import { originOf, toggleTheme, useTheme } from "./theme-store";
 import styles from "./themeToggle.module.css";
 
 const HINT_KEY = "lights-hint-seen";
 
+/*
+ * The cord's resting shape and the wiggles it morphs through when pulled.
+ * Every path starts above the ceiling (y = -66 here, under the ceiling plate)
+ * so the cord always hangs from the fixture.
+ */
 const CORD_PATHS = [
-  "M123.228-28.56v150.493",
-  "M123.228-28.59s28 8.131 28 19.506-18.667 13.005-28 19.507c-9.333 6.502-28 8.131-28 19.506s28 19.507 28 19.507",
-  "M123.228-28.575s-20 16.871-20 28.468c0 11.597 13.333 18.978 20 28.468 6.667 9.489 20 16.87 20 28.467 0 11.597-20 28.468-20 28.468",
-  "M123.228-28.569s16 20.623 16 32.782c0 12.16-10.667 21.855-16 32.782-5.333 10.928-16 20.623-16 32.782 0 12.16 16 32.782 16 32.782",
-  "M123.228-28.563s-10 24.647-10 37.623c0 12.977 6.667 25.082 10 37.623 3.333 12.541 10 24.647 10 37.623 0 12.977-10 37.623-10 37.623",
+  "M123.228-66.1V121.933",
+  "M123.228-66.1V-28.59s28 8.131 28 19.506-18.667 13.005-28 19.507c-9.333 6.502-28 8.131-28 19.506s28 19.507 28 19.507",
+  "M123.228-66.1V-28.575s-20 16.871-20 28.468c0 11.597 13.333 18.978 20 28.468 6.667 9.489 20 16.87 20 28.467 0 11.597-20 28.468-20 28.468",
+  "M123.228-66.1V-28.569s16 20.623 16 32.782c0 12.16-10.667 21.855-16 32.782-5.333 10.928-16 20.623-16 32.782 0 12.16 16 32.782 16 32.782",
+  "M123.228-66.1V-28.563s-10 24.647-10 37.623c0 12.977 6.667 25.082 10 37.623 3.333 12.541 10 24.647 10 37.623 0 12.977-10 37.623-10 37.623",
 ];
 
+/** While the cord is held, nothing on the page can be selected or dragged. */
+function preventDefault(event: Event) {
+  event.preventDefault();
+}
+
+function holdSelection() {
+  window.getSelection()?.removeAllRanges();
+  document.documentElement.dataset.pulling = "";
+  document.addEventListener("selectstart", preventDefault);
+  document.addEventListener("dragstart", preventDefault);
+}
+
+function releaseSelection() {
+  delete document.documentElement.dataset.pulling;
+  document.removeEventListener("selectstart", preventDefault);
+  document.removeEventListener("dragstart", preventDefault);
+}
+
+/**
+ * The ceiling light, on every page: pull the cord (or tap its end) to switch
+ * the lights. A visually hidden switch gives keyboard and screen-reader users
+ * the same control, and `L` pulls it from anywhere.
+ */
 export default function ThemeToggle() {
   const cordsRef = useRef<SVGPathElement[]>([]);
   const hitRef = useRef<SVGCircleElement>(null);
   const dummyRef = useRef<SVGGElement>(null);
   const dummyCordRef = useRef<SVGLineElement>(null);
   const bulbRef = useRef<SVGSVGElement>(null);
-  const [showHint, setShowHint] = useState(false);
+  const [hintWanted, setHintWanted] = useState(false);
   const theme = useTheme();
+  const pathname = usePathname();
+  // The "pull the cord" tip is for first visits to the home page.
+  const showHint = hintWanted && pathname === "/";
 
   /** Flip the lights; the reveal spreads out from the bulb. */
   const flip = useCallback(() => {
     playClick();
     toggleTheme(originOf(bulbRef.current));
-    setShowHint(false);
+    setHintWanted(false);
     try {
       localStorage.setItem(HINT_KEY, "1");
     } catch {
@@ -50,7 +84,7 @@ export default function ThemeToggle() {
       seen = false;
     }
     if (seen) return;
-    const timer = window.setTimeout(() => setShowHint(true), 1800);
+    const timer = window.setTimeout(() => setHintWanted(true), 1800);
     return () => window.clearTimeout(timer);
   }, []);
 
@@ -117,45 +151,53 @@ export default function ThemeToggle() {
             );
           }
 
+          const pull = () => {
+            if (!cordTimeline.isActive()) cordTimeline.restart();
+          };
+
           let startX = 0;
           let startY = 0;
 
           [draggable] = Draggable.create(PROXY, {
             trigger: HIT,
             type: "x,y",
-            onPress: (event: PointerEvent) => {
-              startX = event.x;
-              startY = event.y;
+            // pointerX/Y work the same for mouse, pen and touch.
+            onPress: function (this: Draggable) {
+              holdSelection();
+              startX = this.pointerX;
+              startY = this.pointerY;
             },
             onDrag: function (this: Draggable) {
               gsap.set(DUMMY_CORD, { attr: { x2: this.x, y2: this.y } });
             },
-            onRelease: (event: PointerEvent) => {
-              const travelled = Math.hypot(event.x - startX, event.y - startY);
+            onRelease: function (this: Draggable) {
+              releaseSelection();
+              const travelled = Math.hypot(this.pointerX - startX, this.pointerY - startY);
               gsap.to(DUMMY_CORD, {
                 attr: { x2: ENDX, y2: ENDY },
                 duration: CORD_DURATION,
                 onComplete: () => {
-                  if (travelled > 50) cordTimeline.restart();
+                  if (travelled > 50) pull();
                   else reset();
                 },
               });
             },
+            // A tap on the cord's end pulls it too (handy on touch screens).
+            onClick: pull,
           });
 
-          pullRef.current = () => {
-            if (!cordTimeline.isActive()) cordTimeline.restart();
-          };
+          pullRef.current = pull;
         });
 
         teardown = () => {
           draggable?.kill();
           ctx.revert();
+          releaseSelection();
         };
       })
       .catch(() => {
-        // GSAP failed to load (offline, blocked chunk): the button and the
-        // L shortcut still toggle the lights through `flip`.
+        // GSAP failed to load (offline, blocked chunk): the hidden switch and
+        // the L shortcut still toggle the lights through `flip`.
       });
 
     return () => {
@@ -166,7 +208,7 @@ export default function ThemeToggle() {
   }, [flip]);
 
   return (
-    <div>
+    <div className={styles.scene}>
       {/* Keyboard / screen-reader access to the same switch. */}
       <button
         type="button"
@@ -175,49 +217,43 @@ export default function ThemeToggle() {
         aria-label="Lights"
         aria-keyshortcuts="L"
         onClick={() => pullRef.current()}
-        className="sr-only focus:not-sr-only focus:fixed focus:right-24 focus:top-14 focus:z-50 focus:border-2 focus:border-black focus:bg-card-white focus:px-3 focus:py-2 focus:text-[10px] focus:font-black focus:uppercase focus:tracking-[0.2em] focus:text-black"
+        className="pointer-events-auto sr-only focus:not-sr-only focus:fixed focus:right-24 focus:top-14 focus:z-50 focus:border-2 focus:border-black focus:bg-card-white focus:px-3 focus:py-2 focus:text-[11px] focus:font-bold focus:uppercase focus:tracking-[0.16em] focus:text-black"
       >
         Pull the cord (L)
       </button>
 
       {showHint && (
-        // Sits in the empty band left of the bulb, pointing at the cord.
-        <div aria-hidden="true" className="animate-fade-in pointer-events-none fixed right-[152px] top-[60px] z-30 hidden lg:block">
-          <span className="animate-wobble inline-block border-2 border-black bg-card-white px-2 py-1 text-[10px] font-black uppercase tracking-[0.25em] text-black shadow-[3px_3px_0px_0px_rgba(0,0,0,1)]">
-            Pull the cord →
+        <div aria-hidden="true" className={cx(styles.hint, "animate-fade-in")}>
+          <span className={cx(sticker, "animate-wobble bg-card-white")}>
+            Pull the cord
+            <ArrowRightIcon className="h-2.5 w-auto" />
           </span>
         </div>
       )}
 
       <svg
         aria-hidden="true"
-        className={`${styles["toggle-scene"]} ${styles["toggle-scene__cords"]} z-30 pointer-events-none animate-drop-in [animation-delay:700ms] [animation-duration:1000ms]`}
+        className={cx(styles.cords, "animate-drop-in [animation-delay:700ms] [animation-duration:1000ms]")}
         xmlns="http://www.w3.org/2000/svg"
         preserveAspectRatio="xMinYMin"
         viewBox="0 0 197.451 481.081"
+        onDragStart={(event) => event.preventDefault()}
       >
         <defs>
-          {["a", "b", "c", "d", "e"].map((id) => (
-            <marker key={id} id={id} orient="auto" overflow="visible" refX="0" refY="0">
-              <path
-                className={styles["toggle-scene__cord-end"]}
-                fillRule="evenodd"
-                strokeWidth=".2666"
-                d="M.98 0a1 1 0 11-2 0 1 1 0 012 0z"
-              />
-            </marker>
-          ))}
+          <marker id="cord-end" orient="auto" overflow="visible" refX="0" refY="0">
+            <path className={styles.cordEnd} fillRule="evenodd" strokeWidth=".2666" d="M.98 0a1 1 0 11-2 0 1 1 0 012 0z" />
+          </marker>
         </defs>
 
-        <g className={styles["toggle-scene__cords"]}>
+        <g>
           {CORD_PATHS.map((d, i) => (
             <path
               key={i}
               ref={(el) => {
                 if (el) cordsRef.current[i] = el;
               }}
-              className={styles["toggle-scene__cord"]}
-              markerEnd="url(#a)"
+              className={styles.cord}
+              markerEnd="url(#cord-end)"
               fill="none"
               strokeLinecap="square"
               strokeWidth="6"
@@ -226,13 +262,14 @@ export default function ThemeToggle() {
             />
           ))}
 
-          <g ref={dummyRef} className={styles["toggle-scene__dummy-cord"]}>
+          <g ref={dummyRef} className={styles.dummyCord}>
+            {/* Hangs from above the ceiling plate, so it pivots at the fixture. */}
             <line
               ref={dummyCordRef}
-              markerEnd="url(#a)"
+              markerEnd="url(#cord-end)"
               x1="98.7255"
               x2="98.7255"
-              y1="240.5405"
+              y1="190"
               y2="380.5405"
               strokeWidth="6"
             />
@@ -240,11 +277,13 @@ export default function ThemeToggle() {
 
           <circle
             ref={hitRef}
-            className={styles["toggle-scene__hit-spot"]}
+            className={styles.hitSpot}
             cx="98.7255"
             cy="380.5405"
             r="50"
             fill="transparent"
+            // Pressing here must never start a text selection.
+            onMouseDown={(event) => event.preventDefault()}
           />
         </g>
       </svg>
@@ -252,12 +291,12 @@ export default function ThemeToggle() {
       <svg
         ref={bulbRef}
         aria-hidden="true"
-        className={`${styles["toggle-scene__bulb"]} ${styles["toggle-scene"]} z-30 pointer-events-none animate-drop-in [animation-delay:500ms] [animation-duration:1000ms]`}
+        className={cx(styles.bulb, "animate-drop-in [animation-delay:500ms] [animation-duration:1000ms]")}
         xmlns="http://www.w3.org/2000/svg"
         viewBox="0 0 197.451 481.081"
       >
         <defs>
-          <clipPath id="g" clipPathUnits="userSpaceOnUse">
+          <clipPath id="bulb-cap-clip" clipPathUnits="userSpaceOnUse">
             <path
               strokeLinecap="round"
               strokeLinejoin="round"
@@ -265,63 +304,53 @@ export default function ThemeToggle() {
               d="M-774.546 827.629s12.917-13.473 29.203-13.412c16.53.062 29.203 13.412 29.203 13.412v53.6s-8.825 16-29.203 16c-21.674 0-29.203-16-29.203-16z"
             />
           </clipPath>
-          <clipPath id="f" clipPathUnits="userSpaceOnUse">
-            <path d="M-868.418 945.051c-4.188 73.011 78.255 53.244 150.216 52.941 82.387-.346 98.921-19.444 98.921-47.058 0-27.615-4.788-42.55-73.823-42.55-69.036 0-171.436-30.937-175.314 36.667z" />
-          </clipPath>
         </defs>
+
+        {/* The wire up to the ceiling (the art is drawn upside down, then
+            rotated, so "down" here is up on screen). */}
+        <line className={styles.wire} x1="98.726" y1="245" x2="98.726" y2="481.081" strokeWidth="10" />
 
         <g transform="translate(844.069 -645.213)">
           <path
-            className={styles["bulb__cap"]}
+            className={styles.cap}
             strokeLinecap="round"
             strokeLinejoin="round"
             strokeWidth="4.677"
             d="M-774.546 827.629s12.917-13.473 29.203-13.412c16.53.062 29.203 13.412 29.203 13.412v53.6s-8.825 16-29.203 16c-21.674 0-29.203-16-29.203-16z"
           />
           <path
-            className={styles["bulb__cap-shine"]}
+            className={styles.capShine}
             d="M-778.379 802.873h25.512v118.409h-25.512z"
-            clipPath="url(#g)"
+            clipPath="url(#bulb-cap-clip)"
             transform="matrix(.52452 0 0 .90177 -368.282 82.976)"
           />
           <path
-            className={styles["bulb__cap"]}
+            className={styles.cap}
             strokeLinecap="round"
             strokeLinejoin="round"
             strokeWidth="4"
             d="M-774.546 827.629s12.917-13.473 29.203-13.412c16.53.062 29.203 13.412 29.203 13.412v0s-8.439 10.115-28.817 10.115c-21.673 0-29.59-10.115-29.59-10.115z"
           />
           <path
-            className={styles["bulb__cap-outline"]}
+            className={styles.capOutline}
             fill="none"
             strokeLinecap="round"
             strokeLinejoin="round"
             strokeWidth="4.677"
             d="M-774.546 827.629s12.917-13.473 29.203-13.412c16.53.062 29.203 13.412 29.203 13.412v53.6s-8.825 16-29.203 16c-21.674 0-29.203-16-29.203-16z"
           />
-          <g className={styles["bulb__filament"]} fill="none" strokeLinecap="round" strokeWidth="5">
+          <g className={styles.filament} fill="none" strokeLinecap="round" strokeWidth="5">
             <path d="M-752.914 823.875l-8.858-33.06" />
             <path d="M-737.772 823.875l8.858-33.06" />
           </g>
           <path
-            className={styles["bulb__bulb"]}
+            className={styles.bulbGlass}
             strokeLinecap="round"
             strokeWidth="5"
             d="M-783.192 803.855c5.251 8.815 5.295 21.32 13.272 27.774 12.299 8.045 36.46 8.115 49.127 0 7.976-6.454 8.022-18.96 13.273-27.774 3.992-6.7 14.408-19.811 14.408-19.811 8.276-11.539 12.769-24.594 12.769-38.699 0-35.898-29.102-65-65-65-35.899 0-65 29.102-65 65 0 13.667 4.217 26.348 12.405 38.2 0 0 10.754 13.61 14.746 20.31z"
           />
-          <circle
-            className={styles["bulb__flash"]}
-            cx="-745.343"
-            cy="743.939"
-            r="83.725"
-            fill="none"
-            strokeDasharray="10,30"
-            strokeLinecap="round"
-            strokeLinejoin="round"
-            strokeWidth="10"
-          />
           <path
-            className={styles["bulb__shine"]}
+            className={styles.shine}
             fill="none"
             strokeLinecap="round"
             strokeLinejoin="round"
@@ -330,6 +359,9 @@ export default function ThemeToggle() {
           />
         </g>
       </svg>
+
+      {/* The plate on the ceiling that the wire and the cord hang from. */}
+      <div aria-hidden="true" className={styles.mount} />
     </div>
   );
 }

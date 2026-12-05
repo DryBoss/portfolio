@@ -7,6 +7,7 @@ import { balatro } from "./fonts";
 import InlineScript from "./_appComponents/InlineScript";
 import Scanlines from "./_appComponents/Scanlines";
 import SiteEffects from "./_appComponents/SiteEffects";
+import ThemeToggle from "./_appComponents/theme/ThemeToggle";
 import { themeScript } from "@/lib/theme-script";
 import { site } from "@/lib/site";
 
@@ -71,6 +72,8 @@ export default function RootLayout({ children }: Readonly<{ children: React.Reac
           Skip to content
         </a>
         {children}
+        {/* The ceiling light hangs over every page. */}
+        <ThemeToggle />
         <Scanlines />
         <SiteEffects />
         <SpeedInsights />

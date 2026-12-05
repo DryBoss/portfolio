@@ -7,9 +7,10 @@
       .card { fill: #c0bbb3; stroke: #0d0d0d; }
     }
   </style>
-  <rect class="card" x="5.5" y="2.5" width="21" height="27" rx="2.5" stroke-width="2.5" transform="rotate(-6 16 16)"/>
   <g transform="rotate(-6 16 16)">
-    <path class="suit" d="M16 8.6c-1.7 2.3-5.1 4-5.1 6.7 0 1.5 1.2 2.7 2.7 2.7.9 0 1.7-.5 2.1-1.2-.2 1.4-.7 2.5-1.6 3.6h3.8c-.9-1.1-1.4-2.2-1.6-3.6.4.7 1.2 1.2 2.1 1.2 1.5 0 2.7-1.2 2.7-2.7 0-2.7-3.4-4.4-5.1-6.7Z"/>
+    <rect class="card" x="5.5" y="2.5" width="21" height="27" rx="2.5" stroke-width="2.5"/>
     <rect class="mark" x="8.5" y="5.5" width="3" height="3"/>
+    <!-- The site's pixel-art spade (lib/suits.ts), 9x9 grid scaled to fit -->
+    <path class="suit" transform="translate(10.15 10.15) scale(1.3)" d="M4 0h1v1h-1zM3 1h3v1h-3zM2 2h5v1h-5zM1 3h7v1h-7zM0 4h9v1h-9zM0 5h9v1h-9zM1 6h2v1h-2zM4 6h1v1h-1zM6 6h2v1h-2zM4 7h1v1h-1zM3 8h3v1h-3z"/>
   </g>
 </svg>

@@ -2,12 +2,16 @@
 
 import { useCallback, useEffect, useRef, useState, type KeyboardEvent } from "react";
 
-import CloudImage, { NoSignal } from "@/app/_appComponents/CloudImage";
+import CloudImage, { MissingImage } from "@/app/_appComponents/CloudImage";
 import { isTypingTarget } from "@/app/_appComponents/SiteEffects";
-import { cx } from "@/app/_appComponents/ui";
+import { ChevronIcon } from "@/app/_appComponents/icons";
+import { cx, iconButton } from "@/app/_appComponents/ui";
 
-const navButton =
-  "absolute top-1/2 z-10 flex h-10 w-10 -translate-y-1/2 items-center justify-center border-2 border-black bg-primary-light font-bold text-black shadow-[3px_3px_0px_0px_rgba(0,0,0,1)] transition-[opacity,background-color,color] hover:bg-black hover:text-white active:translate-x-[2px] active:shadow-none dark:border-white dark:bg-primary-dark dark:text-white dark:hover:bg-white dark:hover:text-black md:opacity-0 md:group-hover:opacity-100 md:group-focus-within:opacity-100";
+// Centred with `top` (not a translate) so the press-down motion still works.
+const navButton = cx(
+  iconButton({ tone: "paper" }),
+  "absolute top-[calc(50%-1.25rem)] z-10 md:opacity-0 md:group-hover:opacity-100 md:group-focus-within:opacity-100",
+);
 
 /**
  * Screenshot viewer: arrow keys, swipe, thumbnails and a crossfade.
@@ -50,8 +54,8 @@ export default function Gallery({
 
   if (count === 0) {
     return (
-      <div className="relative h-40 w-full overflow-hidden border-2 border-dashed border-black/30 dark:border-white/30">
-        <NoSignal label="No screenshots yet" />
+      <div className="relative aspect-[21/9] w-full overflow-hidden rounded-xl border-[3px] border-black shadow-[8px_8px_0_0_var(--shade)]">
+        <MissingImage label="No screenshots yet" />
       </div>
     );
   }
@@ -91,7 +95,7 @@ export default function Gallery({
         onPointerCancel={() => {
           swipeStart.current = null;
         }}
-        className="group relative aspect-video w-full touch-pan-y overflow-hidden border-2 border-black bg-black text-primary-light shadow-[8px_8px_0px_0px_rgba(0,0,0,1)] dark:border-white dark:shadow-[8px_8px_0px_0px_rgba(255,255,255,0.05)]"
+        className="group relative aspect-video w-full touch-pan-y overflow-hidden rounded-xl border-[3px] border-black bg-black shadow-[8px_8px_0_0_var(--shade)]"
       >
         {images.map((src, i) =>
           mounted.has(i) ? (
@@ -108,28 +112,24 @@ export default function Gallery({
                 alt={`${name}, screenshot ${i + 1} of ${count}`}
                 sizes={sizes}
                 preload={preloadFirst && i === 0}
-                className="transition-transform duration-700 group-hover:scale-105"
               />
             </div>
           ) : null,
         )}
 
-        {/* Scanlines over the screen */}
-        <div aria-hidden="true" className="pointer-events-none absolute inset-0 bg-[linear-gradient(transparent_50%,rgba(0,0,0,0.1)_50%)] bg-[length:100%_4px]" />
-
         {count > 1 && (
           <>
             <button type="button" onClick={() => go(-1)} aria-label="Previous screenshot" className={cx(navButton, "left-4")}>
-              ◀
+              <ChevronIcon direction="left" className="h-4 w-4" />
             </button>
             <button type="button" onClick={() => go(1)} aria-label="Next screenshot" className={cx(navButton, "right-4")}>
-              ▶
+              <ChevronIcon direction="right" className="h-4 w-4" />
             </button>
             <span
               aria-live="polite"
-              className="absolute bottom-3 right-3 z-10 border-2 border-black bg-primary-light px-2 py-0.5 text-[10px] font-black tracking-[0.2em] text-black"
+              className="absolute bottom-3 right-3 z-10 rounded-sm border-2 border-black bg-card-white px-2 py-1 text-[11px] font-bold uppercase tracking-[0.14em] text-black"
             >
-              {String(index + 1).padStart(2, "0")} / {String(count).padStart(2, "0")}
+              {index + 1} of {count}
             </span>
           </>
         )}
@@ -145,10 +145,10 @@ export default function Gallery({
                 aria-label={`Show screenshot ${i + 1}`}
                 aria-current={i === index ? "true" : undefined}
                 className={cx(
-                  "relative block h-14 w-24 overflow-hidden border-2 transition-[opacity,translate] duration-150 hover:-translate-y-0.5",
+                  "relative block h-14 w-24 overflow-hidden rounded-md border-2 transition-[opacity,translate,box-shadow] duration-150 hover:-translate-y-0.5",
                   i === index
-                    ? "border-tertiary-green opacity-100 shadow-[3px_3px_0px_0px_rgba(0,0,0,1)]"
-                    : "border-black/40 opacity-60 hover:opacity-100 dark:border-white/40",
+                    ? "border-tertiary-green opacity-100 shadow-[3px_3px_0_0_var(--shade)]"
+                    : "border-ink/40 opacity-60 hover:opacity-100",
                 )}
               >
                 <CloudImage src={src} alt="" sizes="96px" compactFallback />

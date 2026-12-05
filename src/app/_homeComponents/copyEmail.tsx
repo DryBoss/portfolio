@@ -1,7 +1,8 @@
 "use client";
 
 import { useEffect, useRef, useState } from "react";
-import { cx, voucher } from "@/app/_appComponents/ui";
+import { CheckIcon, CopyIcon } from "@/app/_appComponents/icons";
+import { cx, iconButton } from "@/app/_appComponents/ui";
 
 type CopyState = "idle" | "copied" | "failed";
 
@@ -31,22 +32,17 @@ export default function CopyEmailButton({ email }: { email: string }) {
         onClick={copy}
         aria-label="Copy email address"
         title="Copy email address"
-        className={cx(voucher, "-ml-0.5 bg-tertiary-red/20 px-3")}
+        className={iconButton({ size: "lg", className: "-ml-0.5" })}
       >
-        {state === "copied" ? (
-          <span aria-hidden="true">✓</span>
-        ) : (
-          <svg viewBox="0 0 24 24" aria-hidden="true" className="h-4 w-4" fill="none" stroke="currentColor" strokeWidth="2.2">
-            <rect x="8" y="8" width="12" height="12" />
-            <path d="M16 8V4H4v12h4" />
-          </svg>
-        )}
+        {state === "copied" ? <CheckIcon className="h-4 w-4" /> : <CopyIcon className="h-4 w-4" />}
       </button>
       <span
         role="status"
         className={cx(
-          "pointer-events-none absolute bottom-full left-1/2 z-10 mb-3 -translate-x-1/2 whitespace-nowrap border-2 border-black bg-black px-2 py-1 text-[10px] font-bold uppercase tracking-widest text-white transition-opacity duration-200 dark:border-white dark:bg-white dark:text-black",
+          "pointer-events-none absolute bottom-full left-1/2 z-10 mb-3 -translate-x-1/2 whitespace-nowrap border-2 border-black bg-black px-2 py-1 text-[11px] font-bold uppercase tracking-[0.14em] text-white transition-opacity duration-200",
           state === "idle" ? "opacity-0" : "opacity-100",
+          // The address itself, if copying failed: shown as typed, selectable.
+          state === "failed" && "pointer-events-auto select-all normal-case tracking-normal",
         )}
       >
         {state === "copied" ? "Email copied!" : state === "failed" ? email : ""}

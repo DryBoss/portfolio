@@ -6,7 +6,6 @@ import {
   applyTheme,
   getStoredTheme,
   getSystemTheme,
-  originOf,
   resolveTheme,
   toggleTheme,
 } from "./theme/theme-store";
@@ -59,8 +58,9 @@ export default function SiteEffects() {
       );
       if (handled) return; // the bulb pulled its own cord
 
+      // No ceiling light on this screen (e.g. the last-resort error page).
       playClick();
-      toggleTheme(originOf(document.querySelector("[data-theme-origin]")));
+      toggleTheme();
     };
 
     media.addEventListener("change", onSystemChange);

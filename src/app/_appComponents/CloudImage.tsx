@@ -8,14 +8,14 @@ import { cx } from "./ui";
 const cloudinaryLoader: ImageLoader = ({ src, width }) =>
   optimizeCloudinaryUrl(src, { width });
 
-/** The "[ NO SIGNAL ]" tile shown when an image is missing or fails to load. */
-export function NoSignal({
-  label = "No signal",
+/** Shown when an image is missing or fails to load: a face-down card. */
+export function MissingImage({
+  label = "Image unavailable",
   compact = false,
   className,
 }: {
   label?: string;
-  /** Tiny tiles (thumbnails) show a mark instead of the text. */
+  /** Tiny tiles (thumbnails) show only the card back. */
   compact?: boolean;
   className?: string;
 }) {
@@ -23,15 +23,16 @@ export function NoSignal({
     <div
       role="img"
       aria-label={label}
-      className={cx(
-        "relative flex h-full w-full flex-col items-center justify-center gap-3 bg-black/5 text-current dark:bg-white/5",
-        className,
-      )}
+      className={cx("card-back relative flex h-full w-full items-center justify-center", className)}
     >
-      <span className="scanlines absolute inset-0 opacity-20" aria-hidden="true" />
-      <span aria-hidden="true" className="relative text-xs font-bold uppercase tracking-[0.4em] opacity-50">
-        {compact ? "✕" : `[ ${label} ]`}
-      </span>
+      {!compact && (
+        <span
+          aria-hidden="true"
+          className="border-2 border-black bg-card-white px-2.5 py-1.5 text-[11px] font-bold uppercase tracking-[0.18em] text-black shadow-[3px_3px_0_0_#000]"
+        >
+          {label}
+        </span>
+      )}
     </div>
   );
 }
@@ -58,7 +59,7 @@ export default function CloudImage({
 }) {
   const [failed, setFailed] = useState(false);
 
-  if (failed) return <NoSignal label="Signal lost" compact={compactFallback} />;
+  if (failed) return <MissingImage compact={compactFallback} />;
 
   const cloudinary = isCloudinaryUrl(src);
 

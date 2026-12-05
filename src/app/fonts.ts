@@ -5,5 +5,5 @@ export const balatro = localFont({
   src: "../../public/fonts/balatro.otf",
   variable: "--font-balatro",
   display: "swap",
-  fallback: ["ui-monospace", "SFMono-Regular", "Menlo", "Consolas", "monospace"],
+  fallback: ["ui-sans-serif", "system-ui", "sans-serif"],
 });

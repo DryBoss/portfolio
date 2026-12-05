@@ -7,18 +7,25 @@ on the light bulb to switch the lights off.
 
 ## Highlights
 
-- **Card-table UI**: hard shadows, pixel type, CRT scanlines, tilting holographic cards and a
-  playable hand of navigation cards (`P` / `R` on the keyboard).
-- **Pull-cord theme switch** (GSAP Draggable + MorphSVG) with a stepped "lights on" reveal and a
-  synthesized click. `L` toggles it from anywhere. No flash of the wrong theme on load.
-- **Projects as a deck**: every project gets a suit for its category and a rank for its
-  priority (the top project is the Ace). Filter by suit (shareable `?category=` links), open a
-  card in a modal over the deck, or visit its standalone, indexable page.
+- **Card-table UI**: pixel type with pixel-art suits and icons, hard offset shadows, chunky
+  pressable buttons, tilting holographic cards and a playable hand of navigation cards (`P` / `R`
+  on the keyboard). Inner pages share a header whose section tabs are cards picked up off the
+  table.
+- **Pull-cord theme switch** on every page (GSAP Draggable + MorphSVG): a bulb and cord hanging
+  from a plate on the ceiling. Pull the cord or tap its end; a stepped "lights on" reveal and a
+  synthesized click follow. `L` toggles it from anywhere, and a hidden switch serves keyboards and
+  screen readers. No flash of the wrong theme on load. Playing cards keep their light card stock
+  when the lights go off.
+- **Projects as a deck**: every project is a trading card with its first screenshot as the art,
+  a suit for its category and a rank for its priority (the top project is the Ace). Filter by
+  suit (shareable `?category=` links), open a card in a modal over the deck, or visit its
+  standalone, indexable page.
 - **Server-rendered and cached**: pages are pre-rendered with ISR and refreshed in the background,
   so content is in the HTML for search engines and link previews.
 - **Generated social cards**: Open Graph images for the site and for every project.
 - **Resilient**: if the database is unreachable the build still succeeds, live pages keep serving
-  their last good version, and errors get a friendly "Misdeal!" screen with a retry.
+  their last good version, and errors get a friendly "Misdeal!" screen with a retry (inside the
+  site header, so there is always a way back).
 - **Accessible**: keyboard reachable, focus-trapped modal, skip link, visible focus rings, and
   `prefers-reduced-motion` respected throughout.
 
@@ -72,7 +79,7 @@ edits show up on the live site within a minute or so.
 | `description`  | string     | Short summary shown on the card.                                                       |
 | `technologies` | string[]   | The first three appear on the card.                                                    |
 | `field`        | string[]   | Categories: `web`, `mobile`, `machine learning`, `quantum computing`, `games`.         |
-| `type`         | string     | Picks the card art: `game`, `research`, `web`, `mobile`, `ml`, `quantum`.               |
+| `type`         | string     | Card art when there is no screenshot: `game`, `research`, `web`, `mobile`, `ml`, `data`, `quantum`. |
 | `priority`     | number     | Higher comes first and gets the higher rank.                                           |
 
 **`project-details`**: the expanded view, matched to a project by `name` (case and
@@ -83,7 +90,7 @@ punctuation don't matter). A project without details still gets a page built fro
 | `description`  | string                       | Blank lines separate paragraphs.                                        |
 | `technologies` | string[]                     | Full stack list.                                                        |
 | `links`        | `{ label: url }` or `[{ title, url }]` | Only `http(s)`, `mailto:` and site-relative links are rendered. |
-| `images`       | string[]                     | Screenshot URLs. Cloudinary URLs are resized and served as WebP/AVIF.   |
+| `images`       | string[]                     | Screenshot URLs; the first is also the card's art in the deck. Cloudinary URLs are resized and served as WebP/AVIF. |
 
 **`featured`**: highlights that rotate on the home page.
 
@@ -103,11 +110,13 @@ src/
   app/
     page.tsx                 home: intro card, featured highlights, hand of cards
     (menu-groups)/
+      layout.tsx             shared frame of the inner pages: header, tabs, footer
       projects/              the deck, project pages, and the @modal intercepting route
       research/
       achievements/          placeholder (not indexed)
-    _appComponents/          shared UI: page shell, theme switch, modal, images, error card
-    _homeComponents/         home page pieces, including the pull-cord bulb
+    _appComponents/          shared UI: page shell, suits, icons, the ceiling light (theme/), modal, images,
+                             error card; ui.ts holds the button/panel/card class recipes
+    _homeComponents/         home page pieces: intro card, featured highlights, hand of cards
     api/                     public JSON endpoints (projects, project details, features)
     opengraph-image.tsx      generated social card (projects have their own)
     sitemap.ts, robots.ts
@@ -115,6 +124,8 @@ src/
     data.ts                  cached, normalized MongoDB reads and the error policy
     db-connect.ts            pooled connection with fast failure
     categories.ts, slug.ts   suits, ranks and URL slugs
+    pixel.ts, pixel-icons.ts pixel-art helpers and every icon on the site
+    suits.ts                 the pixel-art suits (site and social images)
     site.ts                  name, links and site URL in one place
 ```
 

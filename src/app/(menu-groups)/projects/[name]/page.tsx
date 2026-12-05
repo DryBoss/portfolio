@@ -1,8 +1,9 @@
 import type { Metadata } from "next";
+import Link from "next/link";
 import { notFound, permanentRedirect } from "next/navigation";
 
-import PageShell from "@/app/_appComponents/PageShell";
-import { eyebrow } from "@/app/_appComponents/ui";
+import { ArrowLeftIcon } from "@/app/_appComponents/icons";
+import { button, cx, eyebrow } from "@/app/_appComponents/ui";
 import {
   getProjectBySlug,
   getProjects,
@@ -15,10 +16,9 @@ import Gallery from "../_projectsComponent/gallery";
 import {
   CategoryBadges,
   Description,
-  ProjectLinks,
+  ProjectFacts,
   ProjectPager,
   SuitIndex,
-  TechTags,
 } from "../_projectsComponent/projectDetail";
 
 type Props = { params: Promise<{ name: string }> };
@@ -80,59 +80,50 @@ export default async function ProjectPage({ params }: Props) {
   if (project.slug !== name) permanentRedirect(`/projects/${project.slug}`);
 
   return (
-    <PageShell
-      crumbs={[{ label: "Projects", href: "/projects" }, { label: project.name }]}
-      backHref="/projects"
-      backLabel="Back to deck"
-      backdrop="projects"
-    >
-      <article className="animate-rise-in">
-        {/* HEADER: a thick placard */}
-        <header className="mb-14 border-l-8 border-black bg-black/[0.02] py-4 pl-6 dark:border-white dark:bg-white/[0.02] md:pl-8">
-          <div className="mb-5 flex flex-wrap items-center gap-4">
-            <SuitIndex rank={project.rank} categories={project.categories} />
-            <CategoryBadges categories={project.categories} />
-          </div>
-          <h1 className="mb-6 text-4xl font-black uppercase leading-none tracking-tight [overflow-wrap:anywhere] md:text-7xl">
-            {project.name}
-          </h1>
-          <TechTags technologies={project.technologies} solid />
-        </header>
+    <article className="animate-rise-in">
+      <Link href="/projects" className={button({ size: "sm" })}>
+        <ArrowLeftIcon className="h-3.5 w-3.5" />
+        All projects
+      </Link>
 
-        {/* MEDIA: the master card */}
-        <section aria-label="Screenshots" className="relative mb-20">
-          <Gallery
-            key={project.slug}
-            images={project.images}
-            name={project.name}
-            preloadFirst
-            sizes="(min-width: 1152px) 1088px, 94vw"
-          />
-          <div aria-hidden="true" className="pointer-events-none absolute -right-3 -top-3 h-8 w-8 rotate-45 bg-black dark:bg-white" />
-        </section>
+      <header className="mb-10 mt-10">
+        <div className="mb-6 flex flex-wrap items-center gap-3">
+          <SuitIndex rank={project.rank} categories={project.categories} />
+          <CategoryBadges categories={project.categories} />
+        </div>
+        <h1 className="max-w-5xl text-4xl font-bold uppercase leading-[0.95] tracking-[0.04em] [overflow-wrap:anywhere] md:text-7xl">
+          {project.name}
+        </h1>
+      </header>
 
-        {/* INFO */}
-        <div className="mb-20 grid gap-16 lg:grid-cols-3">
-          <section aria-labelledby="documentation" className="lg:col-span-2">
-            <div className="mb-8 flex items-center gap-4">
-              <h2 id="documentation" className={eyebrow}>
-                Documentation
-              </h2>
-              <div className="h-px flex-grow bg-black/15 dark:bg-white/15" />
-            </div>
-            <Description text={project.description} className="text-lg font-medium opacity-90 md:text-xl" />
+      <div className="grid gap-12 lg:grid-cols-[minmax(0,1fr)_20rem] xl:gap-16">
+        <div className="min-w-0">
+          <section aria-label="Screenshots" className="mb-14">
+            <Gallery
+              key={project.slug}
+              images={project.images}
+              name={project.name}
+              preloadFirst
+              sizes="(min-width: 1400px) 960px, (min-width: 1024px) 66vw, 92vw"
+            />
           </section>
 
-          <aside aria-labelledby="external-access" className="flex flex-col gap-4">
-            <h2 id="external-access" className={`${eyebrow} mb-4`}>
-              External_Access
+          <section aria-labelledby="about">
+            <h2 id="about" className={cx(eyebrow, "mb-5")}>
+              About this project
             </h2>
-            <ProjectLinks links={project.links} layout="column" />
-          </aside>
+            <Description text={project.description} className="text-lg md:text-xl" />
+          </section>
         </div>
 
+        <aside className="lg:sticky lg:top-8 lg:self-start">
+          <ProjectFacts links={project.links} technologies={project.technologies} />
+        </aside>
+      </div>
+
+      <div className="mt-20">
         <ProjectPager previous={previous} next={next} />
-      </article>
-    </PageShell>
+      </div>
+    </article>
   );
 }

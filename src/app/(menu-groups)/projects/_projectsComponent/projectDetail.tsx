@@ -1,25 +1,35 @@
 import Link from "next/link";
 import type { ReactElement } from "react";
 
+import Suit from "@/app/_appComponents/Suit";
+import {
+  ArrowUpRightIcon,
+  ChevronIcon,
+  CodeBracketsIcon,
+  LinkIcon,
+  PageIcon,
+  PlayIcon,
+} from "@/app/_appComponents/icons";
+import { button, cx, eyebrow, panel, tag, type ButtonTone } from "@/app/_appComponents/ui";
 import { getCategory, type CategoryId } from "@/lib/categories";
 import type { ProjectLink, ProjectLinkKind, ProjectRef } from "@/lib/data";
-import { cx, tag } from "@/app/_appComponents/ui";
 
 /*
  * Presentational pieces shared by the project modal and the full project
  * page, so both views stay consistent. No hooks: usable on server or client.
  */
 
+/** The card's corner index: rank over suit, in the suit's colour. */
 export function SuitIndex({ rank, categories }: { rank: string; categories: readonly CategoryId[] }) {
   const category = getCategory(categories[0]);
   return (
     <span
       aria-hidden="true"
-      className="inline-flex h-10 w-8 flex-col items-center justify-center border-2 border-black bg-card-white text-sm font-black leading-none text-black shadow-[3px_3px_0px_0px_rgba(0,0,0,1)]"
+      className="card-face inline-flex h-12 w-9 flex-col items-center justify-center gap-1 rounded-md border-2 border-black text-base font-bold leading-none shadow-[3px_3px_0_0_var(--table-shade)]"
       style={category ? { color: category.hex } : undefined}
     >
-      <span>{rank}</span>
-      <span>{category?.suit ?? "♠"}</span>
+      {rank}
+      <Suit suit={category?.suit ?? "♠"} className="h-3" />
     </span>
   );
 }
@@ -34,11 +44,9 @@ export function CategoryBadges({ categories }: { categories: readonly CategoryId
         return (
           <li
             key={id}
-            className="inline-flex items-center gap-1.5 border-2 border-black bg-card-white px-2 py-0.5 text-[10px] font-black uppercase tracking-[0.2em] text-black"
+            className="card-face inline-flex items-center gap-2 rounded-sm border-2 border-black px-2.5 py-1.5 text-[11px] font-bold uppercase leading-none tracking-[0.16em]"
           >
-            <span aria-hidden="true" style={{ color: category.hex }}>
-              {category.suit}
-            </span>
+            <Suit suit={category.suit} className="h-2.5" style={{ color: category.hex }} />
             {category.label}
           </li>
         );
@@ -47,18 +55,14 @@ export function CategoryBadges({ categories }: { categories: readonly CategoryId
   );
 }
 
-export function TechTags({ technologies, solid = false }: { technologies: string[]; solid?: boolean }) {
-  if (technologies.length === 0) return null;
+export function TechTags({ technologies }: { technologies: string[] }) {
+  if (technologies.length === 0) {
+    return <p className="text-sm opacity-80">Stack details coming soon.</p>;
+  }
   return (
     <ul className="flex flex-wrap gap-2" aria-label="Technologies">
       {technologies.map((tech) => (
-        <li
-          key={tech}
-          className={cx(
-            tag,
-            solid && "border-black bg-primary-light px-3 py-1 dark:border-white dark:bg-primary-dark",
-          )}
-        >
+        <li key={tech} className={tag}>
           {tech}
         </li>
       ))}
@@ -69,13 +73,13 @@ export function TechTags({ technologies, solid = false }: { technologies: string
 export function Description({ text, className }: { text: string; className?: string }) {
   if (!text) {
     return (
-      <p className={cx("font-bold uppercase tracking-widest opacity-50", className)}>
-        Documentation for this card is still being written.
+      <p className={cx("leading-relaxed opacity-80", className)}>
+        The write-up for this card is still being written.
       </p>
     );
   }
   return (
-    <div className={cx("space-y-5 leading-relaxed", className)}>
+    <div className={cx("max-w-[68ch] space-y-5 leading-relaxed", className)}>
       {text
         .split(/\n{2,}/)
         .map((paragraph) => paragraph.trim())
@@ -89,79 +93,80 @@ export function Description({ text, className }: { text: string; className?: str
   );
 }
 
+const iconClass = "h-4 w-4 shrink-0";
+
 const LINK_ICONS: Record<ProjectLinkKind, ReactElement> = {
-  source: (
-    <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2.6" strokeLinecap="square" aria-hidden="true" className="h-4 w-4 shrink-0">
-      <path d="M8 7l-5 5 5 5M16 7l5 5-5 5" />
-    </svg>
-  ),
-  live: (
-    <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2.6" strokeLinecap="square" aria-hidden="true" className="h-4 w-4 shrink-0">
-      <path d="M7 17 17 7M9 7h8v8" />
-    </svg>
-  ),
-  paper: (
-    <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2.2" aria-hidden="true" className="h-4 w-4 shrink-0">
-      <path d="M6 3h9l4 4v14H6zM14 3v5h5M9 12h7M9 16h7" />
-    </svg>
-  ),
-  video: (
-    <svg viewBox="0 0 24 24" fill="currentColor" aria-hidden="true" className="h-4 w-4 shrink-0">
-      <path d="M7 4v16l13-8z" />
-    </svg>
-  ),
-  other: (
-    <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2.4" aria-hidden="true" className="h-4 w-4 shrink-0">
-      <path d="M10 14a4 4 0 0 0 5.7 0l3-3a4 4 0 0 0-5.7-5.7l-1 1M14 10a4 4 0 0 0-5.7 0l-3 3a4 4 0 0 0 5.7 5.7l1-1" />
-    </svg>
-  ),
+  source: <CodeBracketsIcon className={iconClass} />,
+  live: <ArrowUpRightIcon className={iconClass} />,
+  paper: <PageIcon className={iconClass} />,
+  video: <PlayIcon className={iconClass} />,
+  other: <LinkIcon className={iconClass} />,
 };
 
-const LINK_TONES: Record<ProjectLinkKind, string> = {
-  source: "bg-black text-white dark:bg-white dark:text-black",
-  live: "bg-tertiary-green text-black",
-  paper: "bg-primary-light text-black dark:bg-transparent dark:text-white",
-  video: "bg-card-red text-white",
-  other: "bg-primary-light text-black dark:bg-transparent dark:text-white",
+const LINK_TONES: Record<ProjectLinkKind, ButtonTone> = {
+  live: "green",
+  source: "ink",
+  paper: "paper",
+  video: "red",
+  other: "paper",
 };
 
-export function ProjectLinks({
-  links,
-  layout = "row",
-}: {
-  links: ProjectLink[];
-  layout?: "row" | "column";
-}) {
+/** Live demo first, then source, papers, videos and the rest. */
+const LINK_ORDER: ProjectLinkKind[] = ["live", "source", "paper", "video", "other"];
+
+export function ProjectLinks({ links }: { links: ProjectLink[] }) {
   if (links.length === 0) {
-    return (
-      <p className="text-xs font-bold uppercase tracking-[0.2em] opacity-50">
-        No public links for this one yet.
-      </p>
-    );
+    return <p className="text-sm leading-relaxed opacity-80">No public links for this one yet.</p>;
   }
 
+  const sorted = [...links].sort((a, b) => LINK_ORDER.indexOf(a.kind) - LINK_ORDER.indexOf(b.kind));
+
   return (
-    <ul className={cx("flex gap-5", layout === "row" ? "flex-col sm:flex-row sm:flex-wrap" : "flex-col")}>
-      {links.map((link) => {
+    <ul className="flex flex-col gap-3">
+      {sorted.map((link) => {
         const external = !link.url.startsWith("/");
         return (
-          <li key={link.url} className={layout === "row" ? "sm:min-w-[12rem] sm:flex-1" : undefined}>
+          <li key={link.url}>
             <a
               href={link.url}
               {...(external ? { target: "_blank", rel: "noopener noreferrer" } : {})}
-              className={cx(
-                "flex w-full items-center justify-center gap-3 border-2 border-black px-4 py-4 text-center text-xs font-bold uppercase tracking-[0.2em] shadow-[6px_6px_0px_0px_rgba(0,0,0,1)] transition-[translate,box-shadow] duration-150 hover:-translate-x-1 hover:-translate-y-1 hover:shadow-[9px_9px_0px_0px_rgba(0,0,0,1)] active:translate-x-0 active:translate-y-0 active:shadow-none dark:border-white dark:shadow-[6px_6px_0px_0px_rgba(255,255,255,0.08)]",
-                LINK_TONES[link.kind],
-              )}
+              className={button({ tone: LINK_TONES[link.kind], className: "w-full" })}
             >
               {LINK_ICONS[link.kind]}
-              <span className="[overflow-wrap:anywhere]">{link.label}</span>
+              <span className="truncate">{link.label}</span>
               {external && <span className="sr-only">(opens in a new tab)</span>}
             </a>
           </li>
         );
       })}
     </ul>
+  );
+}
+
+/** Links and stack, side by side with the write-up. */
+export function ProjectFacts({
+  links,
+  technologies,
+  headingLevel: Heading = "h2",
+  className,
+}: {
+  links: ProjectLink[];
+  technologies: string[];
+  /** h2 on the project page, h3 in the modal (whose title is an h2). */
+  headingLevel?: "h2" | "h3";
+  className?: string;
+}) {
+  return (
+    <div className={cx(panel, "flex flex-col gap-8 rounded-xl p-6", className)}>
+      <section>
+        <Heading className={cx(eyebrow, "mb-4")}>Links</Heading>
+        <ProjectLinks links={links} />
+      </section>
+      <section>
+        <Heading className={cx(eyebrow, "mb-4")}>Built with</Heading>
+        <TechTags technologies={technologies} />
+      </section>
+    </div>
   );
 }
 
@@ -185,14 +190,24 @@ export function ProjectPager({
       scroll={!replace}
       rel={direction === "previous" ? "prev" : "next"}
       className={cx(
-        "group flex min-w-0 flex-1 flex-col gap-1 border-2 border-black bg-primary-light px-4 py-3 shadow-[4px_4px_0px_0px_rgba(0,0,0,1)] transition-[translate,box-shadow] duration-150 hover:-translate-y-1 hover:shadow-[6px_6px_0px_0px_rgba(0,0,0,1)] dark:border-white dark:bg-primary-dark dark:shadow-[4px_4px_0px_0px_rgba(255,255,255,0.1)]",
+        "group flex min-w-0 flex-1 flex-col gap-2 rounded-lg border-2 border-edge bg-table px-5 py-4 shadow-[4px_4px_0_0_var(--shade)] transition-[translate,box-shadow] duration-150 hover:-translate-y-1 hover:shadow-[6px_6px_0_0_var(--shade)]",
         direction === "next" && "items-end text-right",
       )}
     >
-      <span className="text-[10px] font-bold uppercase tracking-[0.3em] opacity-60">
-        {direction === "previous" ? "◀ Previous card" : "Next card ▶"}
+      <span className="inline-flex items-center gap-2 text-[11px] font-bold uppercase tracking-[0.16em] opacity-80">
+        {direction === "previous" ? (
+          <>
+            <ChevronIcon direction="left" className="h-2.5 w-auto" />
+            Previous card
+          </>
+        ) : (
+          <>
+            Next card
+            <ChevronIcon direction="right" className="h-2.5 w-auto" />
+          </>
+        )}
       </span>
-      <span className="w-full truncate text-sm font-black uppercase tracking-widest">{ref.name}</span>
+      <span className="w-full truncate text-base font-bold uppercase tracking-[0.08em]">{ref.name}</span>
     </Link>
   );
 

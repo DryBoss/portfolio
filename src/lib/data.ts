@@ -53,6 +53,12 @@ export type ProjectDetail = ProjectSummary & {
   images: string[];
 };
 
+/** A project as dealt in the deck grid: its summary plus a cover screenshot. */
+export type DeckProject = ProjectSummary & {
+  /** The first screenshot from the project's details, if there is one. */
+  cover: string | null;
+};
+
 export type ProjectRef = Pick<ProjectSummary, "name" | "slug">;
 
 export type ProjectPageData = {
@@ -241,6 +247,36 @@ export const getProjects = cache(async (): Promise<ProjectSummary[]> => {
     })
     .sort((a, b) => b.priority - a.priority || a.name.localeCompare(b.name))
     .map((project, index) => ({ ...project, rank: rankFor(index) }));
+});
+
+function firstImage(doc: RawDoc | undefined): string | null {
+  for (const value of asStringArray(doc?.images)) {
+    const url = safeImageUrl(value);
+    if (url) return url;
+  }
+  return null;
+}
+
+/** The deck for the projects grid: summaries with a cover screenshot each. */
+export const getDeck = cache(async (): Promise<DeckProject[]> => {
+  const [projects, details] = await Promise.all([
+    getProjects(),
+    // Covers are a nicety: without the details collection the deck still
+    // renders, every card just shows its suit artwork instead.
+    loadRawProjectDetails().catch((): RawDoc[] => []),
+  ]);
+
+  const covers = new Map<string, string>();
+  for (const detail of details) {
+    const key = slugKey(asString(detail.name));
+    const cover = firstImage(detail);
+    if (key && cover && !covers.has(key)) covers.set(key, cover);
+  }
+
+  return projects.map((project) => ({
+    ...project,
+    cover: covers.get(slugKey(project.name)) ?? null,
+  }));
 });
 
 export const getProjectBySlug = cache(

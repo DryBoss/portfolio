@@ -1,27 +1,52 @@
+import ProjectIcon from "@/app/_appComponents/ProjectIcon";
+import Suit from "@/app/_appComponents/Suit";
+import { cardFace, cx } from "@/app/_appComponents/ui";
+
+/** Research interests, dealt as a hand of three cards. */
 const fields = [
-  { label: "Machine Learning", suit: "♣" },
-  { label: "Data Science", suit: "♦" },
-  { label: "Quantum Computing", suit: "♥" },
-];
+  { label: "Machine Learning", suit: "♣", color: "#38ad5f", icon: "ml", tilt: "-rotate-3" },
+  { label: "Data Science", suit: "♦", color: "#d58c70", icon: "data", tilt: "rotate-1" },
+  { label: "Quantum Computing", suit: "♥", color: "#8f6fc4", icon: "quantum", tilt: "-rotate-1" },
+] as const;
+
+function Corner({ suit, flipped = false }: { suit: string; flipped?: boolean }) {
+  return (
+    <span
+      aria-hidden="true"
+      className={cx("absolute flex flex-col items-center", flipped ? "bottom-3 right-3 rotate-180" : "left-3 top-3")}
+    >
+      <Suit suit={suit} className="h-3.5" />
+    </span>
+  );
+}
 
 export default function Field() {
   return (
-    <div className="m-2 p-2 text-primary-dark dark:text-primary-light md:m-4 md:p-4">
-      <h2 className="m-2 mb-6 text-2xl font-bold uppercase tracking-widest">Field of Interests</h2>
-
-      <ul className="m-2 flex flex-wrap gap-4">
-        {fields.map((field) => (
-          <li
-            key={field.label}
-            className="flex cursor-default items-center gap-3 rounded-full border-[3px] border-black bg-tertiary-green px-6 py-3 text-sm font-bold uppercase tracking-widest text-primary-dark shadow-[4px_4px_0px_0px_rgba(0,0,0,1)] transition-[translate,box-shadow] duration-150 hover:-translate-y-1 hover:shadow-[6px_6px_0px_0px_rgba(0,0,0,1)] md:text-base"
+    <ul className="grid grid-cols-1 gap-8 sm:grid-cols-3 lg:max-w-3xl">
+      {fields.map((field, index) => (
+        <li
+          key={field.label}
+          className={cx("animate-deal-in transition-[rotate,translate] duration-300 ease-out hover:-translate-y-2 hover:rotate-0", field.tilt)}
+          style={{ animationDelay: `${150 + index * 110}ms` }}
+        >
+          <div
+            className={cx(cardFace, "relative flex aspect-[5/7] flex-col items-center justify-between overflow-hidden p-5 max-sm:aspect-auto max-sm:min-h-56")}
+            style={{ color: field.color }}
           >
-            <span aria-hidden="true" className="text-black/60">
-              {field.suit}
+            <Corner suit={field.suit} />
+            <Corner suit={field.suit} flipped />
+
+            <span aria-hidden="true" className="relative mt-6 flex flex-1 items-center justify-center">
+              <Suit suit={field.suit} className="absolute h-32 opacity-15" />
+              <ProjectIcon type={field.icon} categories={[]} className="relative h-14 w-14" />
             </span>
-            {field.label}
-          </li>
-        ))}
-      </ul>
-    </div>
+
+            <span className="mb-3 text-center text-base font-bold uppercase leading-tight tracking-[0.1em] text-card-black md:text-lg">
+              {field.label}
+            </span>
+          </div>
+        </li>
+      ))}
+    </ul>
   );
 }

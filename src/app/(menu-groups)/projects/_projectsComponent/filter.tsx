@@ -1,21 +1,28 @@
 "use client";
 
-import { CATEGORIES, type CategoryId } from "@/lib/categories";
+import Suit from "@/app/_appComponents/Suit";
 import { cx } from "@/app/_appComponents/ui";
+import { CATEGORIES, type CategoryId } from "@/lib/categories";
 
 const chipBase =
-  "relative inline-flex items-center gap-2 border-2 px-5 py-2 text-xs font-bold uppercase tracking-[0.15em] transition-[translate,box-shadow,background-color] duration-150 ease-out";
+  "inline-flex min-h-11 items-center gap-2.5 border-2 px-4 text-xs font-bold uppercase leading-none tracking-[0.12em] transition-[translate,box-shadow,background-color] duration-150 ease-out";
 
+/** Idle chips sit up on their shadow… */
 const chipIdle =
-  "border-black bg-primary-light text-current shadow-[4px_4px_0px_0px_rgba(0,0,0,1)] hover:-translate-x-1 hover:-translate-y-1 hover:shadow-[6px_6px_0px_0px_rgba(0,0,0,1)] dark:border-white dark:bg-primary-dark dark:shadow-[4px_4px_0px_0px_rgba(255,255,255,0.1)] dark:hover:shadow-[6px_6px_0px_0px_rgba(255,255,255,0.2)]";
+  "border-edge bg-table text-ink shadow-[4px_4px_0_0_var(--shade)] hover:-translate-x-0.5 hover:-translate-y-0.5 hover:shadow-[6px_6px_0_0_var(--shade)]";
 
-const chipActive =
-  "translate-x-[2px] translate-y-[2px] border-black bg-tertiary-green text-black shadow-none";
+/** …the chosen one is pressed down into it. */
+const chipActive = "translate-x-1 translate-y-1 border-black bg-tertiary-green text-black shadow-none";
 
-function ActiveSticker() {
+function Count({ value, active }: { value: number; active: boolean }) {
   return (
-    <span aria-hidden="true" className="absolute -right-2 -top-2 flex h-4 w-4 rotate-45 items-center justify-center bg-black dark:bg-white">
-      <span className="h-2 w-2 bg-tertiary-green" />
+    <span
+      className={cx(
+        "min-w-6 rounded-sm px-1.5 py-1 text-center text-[10px]",
+        active ? "bg-black/15" : "bg-ink/10",
+      )}
+    >
+      {value}
     </span>
   );
 }
@@ -35,16 +42,15 @@ export default function Filter({
   const available = CATEGORIES.filter((category) => (counts.get(category.id) ?? 0) > 0);
 
   return (
-    <div role="group" aria-label="Filter projects by category" className="flex flex-wrap gap-5 text-primary-dark dark:text-primary-light">
+    <div role="group" aria-label="Filter projects by category" className="flex flex-wrap gap-4">
       <button
         type="button"
         aria-pressed={current === null}
         onClick={() => onChange(null)}
         className={cx(chipBase, current === null ? chipActive : chipIdle)}
       >
-        {current === null && <ActiveSticker />}
         All
-        <span className="opacity-60">{total}</span>
+        <Count value={total} active={current === null} />
       </button>
 
       {available.map((category) => {
@@ -57,12 +63,9 @@ export default function Filter({
             onClick={() => onChange(isActive ? null : category.id)}
             className={cx(chipBase, isActive ? chipActive : chipIdle)}
           >
-            {isActive && <ActiveSticker />}
-            <span aria-hidden="true" style={isActive ? undefined : { color: category.hex }}>
-              {category.suit}
-            </span>
+            <Suit suit={category.suit} className="h-3" style={isActive ? undefined : { color: category.hex }} />
             {category.label}
-            <span className="opacity-60">{counts.get(category.id)}</span>
+            <Count value={counts.get(category.id) ?? 0} active={isActive} />
           </button>
         );
       })}

@@ -1,0 +1,133 @@
+/*
+ * The ceiling light: a plate on the ceiling (the top edge of the page), the
+ * bulb hanging from it on a wire, and the pull cord beside it. Positions are
+ * measured from the right edge, so everything lines up at any width.
+ */
+.scene {
+  --bulb-x: 110px; /* centre of the bulb */
+  --cord-x: 65px; /* the pull cord */
+  --cord-top: -150px; /* raise the cord artwork to shorten what shows */
+
+  position: absolute;
+  inset: 0 0 auto 0;
+  height: 0;
+  z-index: 30;
+  /* Clip sideways (a cord swung off-screen must not widen the page), but
+     let the cord be pulled down as far as the visitor likes. */
+  overflow-x: clip;
+  overflow-y: visible;
+  pointer-events: none;
+  -webkit-user-select: none;
+  user-select: none;
+  -webkit-touch-callout: none;
+}
+
+/* Phones: tucked further into the corner, with a shorter cord whose end
+   hangs level with the bulb, clear of the page title. */
+@media (max-width: 639px) {
+  .scene {
+    --bulb-x: 80px;
+    --cord-x: 35px;
+    --cord-top: -180px;
+  }
+}
+
+/* The fixture both the wire and the cord hang from. */
+.mount {
+  position: absolute;
+  top: 0;
+  right: calc(var(--cord-x) - 14px);
+  width: calc(var(--bulb-x) - var(--cord-x) + 32px);
+  height: 9px;
+  border-radius: 0 0 6px 6px;
+  background: var(--cord);
+  box-shadow: 0 3px 0 0 rgb(0 0 0 / 0.18);
+}
+
+.bulb {
+  position: absolute;
+  top: -50px;
+  right: calc(var(--bulb-x) - 35px);
+  width: 70px;
+  rotate: 180deg;
+}
+
+.cords {
+  position: absolute;
+  top: var(--cord-top);
+  right: calc(var(--cord-x) - 75px);
+  width: 150px;
+  overflow: visible;
+  touch-action: none;
+}
+
+/* Level with the end of the cord (it hangs 277px below the artwork's top). */
+.hint {
+  position: absolute;
+  top: calc(var(--cord-top) + 277px);
+  right: calc(var(--cord-x) + 26px);
+}
+
+.wire {
+  stroke: var(--cord);
+}
+
+.cord {
+  stroke: var(--cord);
+  cursor: grab;
+}
+
+/* Only the resting cord shows; the others are morph targets for the pull. */
+.cord:nth-of-type(1),
+.cord:nth-of-type(2),
+.cord:nth-of-type(3),
+.cord:nth-of-type(4),
+.cord:nth-of-type(5) {
+  display: none;
+}
+
+/* The SVG box itself ignores the pointer; only the cord handle is grabbable. */
+.hitSpot {
+  pointer-events: auto;
+  cursor: grab;
+  touch-action: none;
+}
+
+.hitSpot:active {
+  cursor: grabbing;
+}
+
+.cordEnd {
+  stroke: var(--cord);
+  fill: var(--cord);
+}
+
+.dummyCord {
+  stroke-width: 6;
+  stroke: var(--cord);
+}
+
+.filament {
+  stroke: var(--filament);
+}
+
+.shine {
+  stroke: var(--shine);
+}
+
+.bulbGlass {
+  stroke: var(--stroke);
+  fill: hsla(calc(180 - (95 * var(--on))), 80%, 80%, calc(0.1 + (0.4 * var(--on))));
+}
+
+.cap {
+  fill: var(--cap);
+}
+
+.capShine {
+  fill: var(--shine);
+}
+
+.capOutline {
+  stroke: var(--stroke);
+}

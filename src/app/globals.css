@@ -2,6 +2,9 @@
 
 @custom-variant dark (&:where(.dark, .dark *));
 
+/* Short screens (small laptops): tuck the hand of cards further down. */
+@custom-variant short (@media (max-height: 820px));
+
 @theme {
   --color-primary-dark: #282828;
   --color-primary-light: #c0bbb3;
@@ -14,6 +17,7 @@
   --color-card-white: #eeeade;
   --color-card-red: #b23535;
   --color-card-black: #282828;
+  --color-gold: #f4d35e;
 
   /* Entrance & ambient motion. All of it is neutralised for reduced motion. */
   --animate-rise-in: rise-in 900ms cubic-bezier(0.16, 1, 0.3, 1) backwards;
@@ -24,13 +28,10 @@
   --animate-deal-in: deal-in 560ms cubic-bezier(0.16, 1, 0.3, 1) backwards;
   --animate-fade-in: fade-in 300ms ease-out backwards;
   --animate-modal-in: modal-in 380ms cubic-bezier(0.16, 1, 0.3, 1) backwards;
-  --animate-marquee: marquee 22s linear infinite;
-  --animate-blink: blink 1s step-end infinite;
   --animate-shimmer: shimmer 1.6s linear infinite;
   --animate-float: float 7s ease-in-out infinite;
   --animate-wobble: wobble 3.2s ease-in-out infinite;
   --animate-card-flip: flip-when-hidden 2s ease-in-out infinite;
-  --animate-type-in: type-in 700ms steps(12, end) backwards;
 
   @keyframes rise-in {
     from {
@@ -82,16 +83,6 @@
       scale: 0.95;
     }
   }
-  @keyframes marquee {
-    to {
-      translate: -50% 0;
-    }
-  }
-  @keyframes blink {
-    50% {
-      opacity: 0;
-    }
-  }
   @keyframes shimmer {
     from {
       background-position: 200% 0, 0 0;
@@ -112,11 +103,6 @@
     }
     50% {
       rotate: 2deg;
-    }
-  }
-  @keyframes type-in {
-    from {
-      clip-path: inset(0 100% 0 0);
     }
   }
   /* The achievements card: spins over, edge-on, twice per cycle. */
@@ -149,9 +135,34 @@
   }
 }
 
-/* The pixel display face is loaded with next/font (preloaded, swap). */
+/*
+ * Theme-aware colours. `bg-table`, `text-ink` and `border-edge` follow the
+ * lights, so most components need no `dark:` pair. Playing cards (.card-face)
+ * reset them for everything printed on the card.
+ */
 @theme inline {
-  --font-primary: var(--font-balatro), ui-monospace, SFMono-Regular, Menlo, Consolas, monospace;
+  --color-table: var(--table);
+  --color-ink: var(--ink);
+  --color-edge: var(--edge);
+  /* The pixel display face is loaded with next/font (preloaded, swap). */
+  --font-primary: var(--font-balatro), ui-sans-serif, system-ui, sans-serif;
+}
+
+:root {
+  --table: #c0bbb3;
+  --ink: #282828;
+  --edge: #000;
+  /* Hard offset shadows: `--table-shade` for things lying on the table,
+     `--shade` for whatever surface an element currently sits on. */
+  --table-shade: #000;
+  --shade: var(--table-shade);
+}
+
+:root.dark {
+  --table: #282828;
+  --ink: #c0bbb3;
+  --edge: #eeeade;
+  --table-shade: rgb(238 234 222 / 0.14);
 }
 
 /* ----------------------------------------------------------------------------
@@ -162,7 +173,7 @@
   html {
     font-size: 14px;
     color-scheme: light;
-    scrollbar-color: var(--color-primary-dark) transparent;
+    scrollbar-color: var(--ink) transparent;
     -webkit-tap-highlight-color: transparent;
   }
 
@@ -174,22 +185,16 @@
 
   html.dark {
     color-scheme: dark;
-    scrollbar-color: var(--color-primary-light) transparent;
   }
 
   body {
     min-height: 100dvh;
     margin: 0;
-    background-color: var(--color-primary-light);
-    color: var(--color-primary-dark);
+    background-color: var(--table);
+    color: var(--ink);
     font-family: var(--font-primary);
     -webkit-font-smoothing: antialiased;
     -moz-osx-font-smoothing: grayscale;
-  }
-
-  html.dark body {
-    background-color: var(--color-primary-dark);
-    color: var(--color-primary-light);
   }
 
   ::selection {
@@ -211,16 +216,21 @@
     background: transparent;
   }
   ::-webkit-scrollbar-thumb {
-    background: var(--color-primary-dark);
-    border: 2px solid var(--color-primary-light);
-  }
-  html.dark ::-webkit-scrollbar-thumb {
-    background: var(--color-primary-light);
-    border-color: var(--color-primary-dark);
+    background: var(--ink);
+    border: 2px solid var(--table);
   }
 
   kbd {
     font-family: inherit;
+  }
+
+  /* <Suit> defaults: sized with the surrounding text. In the base layer so
+     any size utility passed to the component wins. */
+  .suit {
+    display: inline-block;
+    flex-shrink: 0;
+    height: 0.8em;
+    width: auto;
   }
 }
 
@@ -251,6 +261,14 @@
   }
 }
 
+/* While the light cord is held (ThemeToggle), nothing on the page gets selected. */
+html[data-pulling],
+html[data-pulling] * {
+  -webkit-user-select: none !important;
+  user-select: none !important;
+  cursor: grabbing !important;
+}
+
 /* The light-switch reveal is drawn by theme-store.ts; disable the default fade. */
 ::view-transition-old(root),
 ::view-transition-new(root) {
@@ -262,7 +280,17 @@
  * Utilities
  * ------------------------------------------------------------------------- */
 
-/* CRT scanlines + RGB fringe. */
+/* A playing card's face: light card stock with dark ink in both themes. */
+@utility card-face {
+  --table: #eeeade;
+  --ink: #282828;
+  --edge: #000;
+  --shade: #000;
+  background-color: var(--table);
+  color: var(--ink);
+}
+
+/* CRT glow over the whole table, like an old arcade cabinet. */
 @utility scanlines {
   background-image:
     linear-gradient(rgba(18, 16, 16, 0) 50%, rgba(0, 0, 0, 0.25) 50%),
@@ -315,6 +343,7 @@
 .foil {
   position: absolute;
   inset: 0;
+  border-radius: inherit;
   pointer-events: none;
   opacity: 0;
   mix-blend-mode: color-dodge;

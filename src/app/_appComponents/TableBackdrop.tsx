@@ -2,7 +2,7 @@ import { cx } from "./ui";
 
 /**
  * Faint outlines of cards lying on the table behind the content.
- * Each page keeps the arrangement it had; they now drift very slightly.
+ * Each page keeps the arrangement it had; they drift very slightly.
  */
 const LAYOUTS = {
   home: [
@@ -27,10 +27,7 @@ export default function TableBackdrop({ variant }: { variant: BackdropVariant })
       {LAYOUTS[variant].map((shape, index) => (
         <div
           key={shape}
-          className={cx(
-            "absolute border-black/5 dark:border-white/5 animate-float",
-            shape,
-          )}
+          className={cx("absolute animate-float border-ink/[0.06]", shape)}
           style={{ animationDelay: `${index * -3.5}s` }}
         />
       ))}
