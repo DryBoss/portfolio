@@ -189,6 +189,7 @@ export function ProjectPager({
       replace={replace}
       scroll={!replace}
       rel={direction === "previous" ? "prev" : "next"}
+      data-sound="flip"
       className={cx(
         "group flex min-w-0 flex-1 flex-col gap-2 rounded-lg border-2 border-edge bg-table px-5 py-4 shadow-[4px_4px_0_0_var(--shade)] transition-[translate,box-shadow] duration-150 hover:-translate-y-1 hover:shadow-[6px_6px_0_0_var(--shade)]",
         direction === "next" && "items-end text-right",

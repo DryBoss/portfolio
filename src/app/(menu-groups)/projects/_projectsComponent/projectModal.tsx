@@ -8,6 +8,7 @@ import Misdeal from "@/app/_appComponents/Misdeal";
 import Modal from "@/app/_appComponents/modal";
 import { ArrowUpRightIcon, CheckIcon, CloseIcon, CopyIcon } from "@/app/_appComponents/icons";
 import { button, cx, eyebrow } from "@/app/_appComponents/ui";
+import { playCardSound } from "@/app/_appComponents/card-sounds";
 import type { ProjectPageData } from "@/lib/data";
 import Gallery from "./gallery";
 import {
@@ -38,6 +39,7 @@ function ModalFrame({
   const close = useCallback(() => {
     if (closingRef.current) return;
     closingRef.current = true;
+    playCardSound("place");
     setClosing(true);
     // Let the exit animation play, then return to the grid underneath.
     timer.current = window.setTimeout(() => router.back(), EXIT_MS);
@@ -130,7 +132,7 @@ export default function ProjectModal({ data }: { data: ProjectPageData | null })
           </div>
           <h2
             id={titleId}
-            className="pr-8 text-3xl font-bold uppercase leading-[0.95] tracking-[0.06em] [overflow-wrap:anywhere] md:text-5xl"
+            className="max-w-[32ch] pr-8 text-2xl font-normal uppercase leading-[1.2] tracking-[0.05em] text-balance [overflow-wrap:anywhere] md:text-4xl"
           >
             {project.name}
           </h2>

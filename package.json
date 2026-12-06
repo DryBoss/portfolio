@@ -7,7 +7,8 @@
     "build": "next build",
     "start": "next start",
     "lint": "eslint .",
-    "typecheck": "tsc --noEmit"
+    "typecheck": "tsc --noEmit",
+    "images": "node --env-file-if-exists=.env.local scripts/add-images.mjs"
   },
   "dependencies": {
     "@vercel/analytics": "^2.0.1",

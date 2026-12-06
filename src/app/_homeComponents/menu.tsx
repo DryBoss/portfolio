@@ -16,6 +16,7 @@ import Suit from "@/app/_appComponents/Suit";
 import { isTypingTarget } from "@/app/_appComponents/SiteEffects";
 import { FlaskIcon, RocketIcon } from "@/app/_appComponents/icons";
 import { cardFace, cx } from "@/app/_appComponents/ui";
+import { playCardSound } from "@/app/_appComponents/card-sounds";
 
 type HandCard = {
   title: string;
@@ -79,6 +80,7 @@ export default function Menu() {
     (index: number) => {
       if (pickedRef.current) return;
       const { route } = menuItems[index];
+      playCardSound("deal");
 
       if (window.matchMedia("(prefers-reduced-motion: reduce)").matches) {
         router.push(route);

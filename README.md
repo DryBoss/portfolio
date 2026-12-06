@@ -55,6 +55,7 @@ featured sections just show their empty states.
 | ---------------------- | -------- | -------------------------------------------------------------------------------------------------------------------------------------- |
 | `MONGODB_URI`          | yes      | MongoDB connection string for projects and highlights.                                                                                 |
 | `NEXT_PUBLIC_SITE_URL` | no       | Canonical site URL used in metadata, the sitemap and social cards. Defaults to the Vercel production URL, then `http://localhost:3000`. |
+| `CLOUDINARY_CLOUD_NAME`, `CLOUDINARY_API_KEY`, `CLOUDINARY_API_SECRET` | for `npm run images` | Cloudinary credentials for uploading project screenshots. Never needed by the site itself. |
 
 ### Scripts
 
@@ -65,6 +66,23 @@ featured sections just show their empty states.
 | `npm start`         | Serve the production build      |
 | `npm run lint`      | ESLint                          |
 | `npm run typecheck` | TypeScript, no emit             |
+| `npm run images`    | Upload project screenshots (below) |
+
+### Adding project images
+
+Image files live on **Cloudinary**; MongoDB only stores their URLs (in `project-details.images`).
+That keeps the database small and lets Cloudinary serve resized WebP/AVIF from its CDN.
+
+```bash
+# Append screenshots (local files or URLs) to a project; the first image is its cover card.
+npm run images -- "My Project" ./shots/home.png ./shots/detail.png
+
+# Replace all of a project's images instead of appending.
+npm run images -- "My Project" ./shots/new-cover.png --replace
+```
+
+The project name is matched loosely (case, spaces and punctuation ignored). Changes show up on the
+site within a minute.
 
 ## Content
 

@@ -10,6 +10,7 @@ import {
   toggleTheme,
 } from "./theme/theme-store";
 import { playClick } from "./theme/click-sound";
+import { isCardSound, playCardSound } from "./card-sounds";
 
 /** Fired before a keyboard toggle so the bulb can animate its cord instead. */
 export const THEME_TOGGLE_REQUEST = "theme:toggle-request";
@@ -63,7 +64,15 @@ export default function SiteEffects() {
       toggleTheme();
     };
 
+    // Anything marked data-sound="deal|flip|place" makes its card sound on click.
+    const onClick = (event: MouseEvent) => {
+      if (!(event.target instanceof Element)) return;
+      const sound = event.target.closest("[data-sound]")?.getAttribute("data-sound");
+      if (isCardSound(sound)) playCardSound(sound);
+    };
+
     media.addEventListener("change", onSystemChange);
+    document.addEventListener("click", onClick);
     window.addEventListener("storage", onStorage);
     window.addEventListener("keydown", onKeyDown);
 
@@ -83,6 +92,7 @@ export default function SiteEffects() {
       media.removeEventListener("change", onSystemChange);
       window.removeEventListener("storage", onStorage);
       window.removeEventListener("keydown", onKeyDown);
+      document.removeEventListener("click", onClick);
     };
   }, []);
 

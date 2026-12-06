@@ -6,6 +6,7 @@ import CloudImage, { MissingImage } from "@/app/_appComponents/CloudImage";
 import { isTypingTarget } from "@/app/_appComponents/SiteEffects";
 import { ChevronIcon } from "@/app/_appComponents/icons";
 import { cx, iconButton } from "@/app/_appComponents/ui";
+import { playCardSound } from "@/app/_appComponents/card-sounds";
 
 // Centred with `top` (not a translate) so the press-down motion still works.
 const navButton = cx(
@@ -37,7 +38,10 @@ export default function Gallery({
   const swipeStart = useRef<number | null>(null);
 
   const go = useCallback(
-    (direction: 1 | -1) => setIndex((i) => (i + direction + count) % count),
+    (direction: 1 | -1) => {
+      playCardSound("flip");
+      setIndex((i) => (i + direction + count) % count);
+    },
     [count],
   );
 
@@ -141,6 +145,7 @@ export default function Gallery({
             <li key={src} className="shrink-0">
               <button
                 type="button"
+                data-sound={i === index ? undefined : "flip"}
                 onClick={() => setIndex(i)}
                 aria-label={`Show screenshot ${i + 1}`}
                 aria-current={i === index ? "true" : undefined}

@@ -91,7 +91,7 @@ export default async function ProjectPage({ params }: Props) {
           <SuitIndex rank={project.rank} categories={project.categories} />
           <CategoryBadges categories={project.categories} />
         </div>
-        <h1 className="max-w-5xl text-4xl font-bold uppercase leading-[0.95] tracking-[0.04em] [overflow-wrap:anywhere] md:text-7xl">
+        <h1 className="max-w-[32ch] text-3xl font-normal uppercase leading-[1.2] tracking-[0.05em] text-balance [overflow-wrap:anywhere] md:text-5xl lg:text-6xl">
           {project.name}
         </h1>
       </header>

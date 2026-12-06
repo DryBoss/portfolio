@@ -7,7 +7,7 @@
  */
 let context: AudioContext | null = null;
 
-function audio(): AudioContext | null {
+export function audio(): AudioContext | null {
   const AudioCtor =
     window.AudioContext ??
     (window as unknown as { webkitAudioContext?: typeof AudioContext }).webkitAudioContext;
@@ -27,7 +27,7 @@ export function primeAudio() {
 }
 
 /** A short decaying noise burst through a band-pass filter. */
-function noiseBurst(ctx: AudioContext, at: number, { frequency = 2600, gain = 0.3, length = 0.035 } = {}) {
+export function noiseBurst(ctx: AudioContext, at: number, { frequency = 2600, gain = 0.3, length = 0.035 } = {}) {
   const frames = Math.floor(ctx.sampleRate * length);
   const buffer = ctx.createBuffer(1, frames, ctx.sampleRate);
   const samples = buffer.getChannelData(0);

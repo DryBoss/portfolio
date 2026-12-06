@@ -8,6 +8,7 @@ import TiltCard from "@/app/_appComponents/TiltCard";
 import { ArrowUpRightIcon, ChevronIcon } from "@/app/_appComponents/icons";
 import { button, cardFaceRaised, cx, iconButton, sticker } from "@/app/_appComponents/ui";
 import type { FeatureCard } from "@/lib/data";
+import { playCardSound } from "@/app/_appComponents/card-sounds";
 
 const CYCLE_MS = 12_000;
 const FLIP_MS = 700;
@@ -93,12 +94,15 @@ export default function Featured({ features }: { features: FeatureCard[] }) {
 
   const step = (direction: 1 | -1) => {
     setInteracted(true);
+    if (count > 1) playCardSound("flip");
     flipTo((position + direction + count) % count, direction);
   };
 
   const jump = (target: number) => {
     setInteracted(true);
-    if (target !== position) flipTo(target, target > position ? 1 : -1);
+    if (target === position) return;
+    playCardSound("flip");
+    flipTo(target, target > position ? 1 : -1);
   };
 
   // The countdown only starts once interactive, so a slow load can't leave

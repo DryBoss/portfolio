@@ -45,6 +45,7 @@ export default function Filter({
     <div role="group" aria-label="Filter projects by category" className="flex flex-wrap gap-4">
       <button
         type="button"
+        data-sound="flip"
         aria-pressed={current === null}
         onClick={() => onChange(null)}
         className={cx(chipBase, current === null ? chipActive : chipIdle)}
@@ -59,6 +60,7 @@ export default function Filter({
           <button
             key={category.id}
             type="button"
+            data-sound="flip"
             aria-pressed={isActive}
             onClick={() => onChange(isActive ? null : category.id)}
             className={cx(chipBase, isActive ? chipActive : chipIdle)}

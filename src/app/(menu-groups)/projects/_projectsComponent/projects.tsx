@@ -152,7 +152,7 @@ function ProjectCard({ project, preload }: { project: DeckProject; preload: bool
   const extraTech = project.technologies.length - 3;
 
   return (
-    <Link href={`/projects/${project.slug}`} scroll={false} className="group block h-full rounded-xl focus-visible:outline-offset-4">
+    <Link href={`/projects/${project.slug}`} scroll={false} data-sound="deal" className="group block h-full rounded-xl focus-visible:outline-offset-4">
       <div className="h-full transition-[translate] duration-300 ease-out group-hover:-translate-y-2 group-focus-visible:-translate-y-2">
         <TiltCard className="h-full rounded-xl" maxTilt={5}>
           <article
