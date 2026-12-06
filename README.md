@@ -12,8 +12,8 @@ on the light bulb to switch the lights off.
   on the keyboard). Inner pages share a header whose section tabs are cards picked up off the
   table.
 - **Pull-cord theme switch** on every page (GSAP Draggable + MorphSVG): a bulb and cord hanging
-  from a plate on the ceiling. Pull the cord or tap its end; a stepped "lights on" reveal and a
-  synthesized click follow. `L` toggles it from anywhere, and a hidden switch serves keyboards and
+  from a plate on the ceiling. Pull the cord or tap its end: the lights switch instantly with a
+  synthesized click. `L` toggles it from anywhere, and a hidden switch serves keyboards and
   screen readers. No flash of the wrong theme on load. Playing cards keep their light card stock
   when the lights go off.
 - **Projects as a deck**: every project is a trading card with its first screenshot as the art,

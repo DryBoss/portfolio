@@ -55,6 +55,9 @@ export const viewport: Viewport = {
     { media: "(prefers-color-scheme: dark)", color: "#282828" },
   ],
   colorScheme: "light dark",
+  // Draw edge to edge on phones (behind Android's gesture bar) instead of
+  // leaving a blank strip under the page; spacing uses safe-area insets.
+  viewportFit: "cover",
 };
 
 export default function RootLayout({ children }: Readonly<{ children: React.ReactNode }>) {

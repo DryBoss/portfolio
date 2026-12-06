@@ -3,7 +3,6 @@ import { THEME_STORAGE_KEY } from "@/lib/theme-script";
 
 export type Theme = "light" | "dark";
 
-type Origin = { x: number; y: number };
 
 const listeners = new Set<() => void>();
 
@@ -56,16 +55,12 @@ export function applyTheme(theme: Theme) {
   emit();
 }
 
-function prefersReducedMotion() {
-  return window.matchMedia("(prefers-reduced-motion: reduce)").matches;
-}
-
 /**
- * Flip the lights. When the browser supports view transitions the new theme
- * spreads out from `origin` (the bulb, a button…) as a chunky, stepped circle,
- * a retro "lights on" reveal. Everywhere else it switches instantly.
+ * Flip the lights, instantly. Colour transitions (buttons, links) are switched
+ * off for the swap, so everything changes in the same frame instead of some
+ * parts fading behind the rest.
  */
-export function toggleTheme(origin?: Origin): Theme {
+export function toggleTheme(): Theme {
   const next: Theme = getSnapshot() === "dark" ? "light" : "dark";
 
   try {
@@ -74,49 +69,14 @@ export function toggleTheme(origin?: Origin): Theme {
     // Storage unavailable (private mode): the choice simply isn't remembered.
   }
 
-  const canAnimate =
-    origin !== undefined &&
-    typeof document.startViewTransition === "function" &&
-    !prefersReducedMotion();
-
-  if (!canAnimate) {
-    applyTheme(next);
-    return next;
-  }
-
-  const transition = document.startViewTransition(() => applyTheme(next));
-  const radius = Math.hypot(
-    Math.max(origin.x, window.innerWidth - origin.x),
-    Math.max(origin.y, window.innerHeight - origin.y),
+  const root = document.documentElement;
+  root.dataset.themeSwitching = "";
+  applyTheme(next);
+  // Bring transitions back once the new colours have been painted.
+  requestAnimationFrame(() =>
+    requestAnimationFrame(() => {
+      delete root.dataset.themeSwitching;
+    }),
   );
-
-  transition.ready
-    .then(() => {
-      document.documentElement.animate(
-        {
-          clipPath: [
-            `circle(0px at ${origin.x}px ${origin.y}px)`,
-            `circle(${radius}px at ${origin.x}px ${origin.y}px)`,
-          ],
-        },
-        {
-          duration: 520,
-          easing: "steps(9, end)",
-          pseudoElement: "::view-transition-new(root)",
-        },
-      );
-    })
-    .catch(() => {
-      // Transition skipped (tab hidden, another transition started): the
-      // theme has already been applied, nothing else to do.
-    });
-
   return next;
-}
-
-/** Centre of an element, used as the origin of the light reveal. */
-export function originOf(element: Element | null): Origin | undefined {
-  if (!element) return undefined;
-  const rect = element.getBoundingClientRect();
-  return { x: rect.left + rect.width / 2, y: rect.top + rect.height / 2 };
 }

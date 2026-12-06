@@ -14,7 +14,7 @@ export default function PageShell({ children }: { children: ReactNode }) {
     <div className="relative min-h-dvh overflow-x-clip">
       <SectionBackdrop />
 
-      <div className="relative z-10 mx-auto flex min-h-dvh w-full max-w-[1400px] flex-col px-4 pb-10 pt-5 sm:px-6 md:px-10 md:pt-8">
+      <div className="relative z-10 mx-auto flex min-h-dvh w-full max-w-[1400px] flex-col px-4 pb-[calc(2.5rem+env(safe-area-inset-bottom))] pt-5 sm:px-6 md:px-10 md:pt-8">
         <SiteHeader />
         {/* On phones the ceiling light hangs over the top of the page: start
             the content below it. */}

@@ -116,7 +116,7 @@ export default function Menu() {
   return (
     <nav
       aria-label="Main"
-      className="fixed bottom-[-44px] left-1/2 z-50 flex -translate-x-1/2 items-end px-12 pb-[env(safe-area-inset-bottom)] md:bottom-[-20px] md:short:bottom-[-72px]"
+      className="fixed bottom-[calc(env(safe-area-inset-bottom)-44px)] left-1/2 z-50 flex -translate-x-1/2 items-end px-12 md:bottom-[calc(env(safe-area-inset-bottom)-20px)] md:short:bottom-[calc(env(safe-area-inset-bottom)-72px)]"
     >
       {menuItems.map((item, index) => {
         const isEven = index % 2 === 0;

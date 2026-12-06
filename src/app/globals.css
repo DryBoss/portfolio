@@ -193,6 +193,10 @@
     background-color: var(--table);
     color: var(--ink);
     font-family: var(--font-primary);
+    /* The page draws edge to edge (viewport-fit=cover): keep content clear
+       of notches when a phone is held sideways. */
+    padding-left: env(safe-area-inset-left);
+    padding-right: env(safe-area-inset-right);
     -webkit-font-smoothing: antialiased;
     -moz-osx-font-smoothing: grayscale;
   }
@@ -269,11 +273,11 @@ html[data-pulling] * {
   cursor: grabbing !important;
 }
 
-/* The light-switch reveal is drawn by theme-store.ts; disable the default fade. */
-::view-transition-old(root),
-::view-transition-new(root) {
-  animation: none;
-  mix-blend-mode: normal;
+/* The lights switch instantly: no colour fades while the theme flips. */
+html[data-theme-switching] *,
+html[data-theme-switching] *::before,
+html[data-theme-switching] *::after {
+  transition: none !important;
 }
 
 /* ----------------------------------------------------------------------------

@@ -6,8 +6,8 @@ import { useCallback, useEffect, useRef, useState } from "react";
 import { THEME_TOGGLE_REQUEST } from "@/app/_appComponents/SiteEffects";
 import { ArrowRightIcon } from "@/app/_appComponents/icons";
 import { cx, sticker } from "@/app/_appComponents/ui";
-import { playClick } from "./click-sound";
-import { originOf, toggleTheme, useTheme } from "./theme-store";
+import { playClick, playTick, primeAudio } from "./click-sound";
+import { toggleTheme, useTheme } from "./theme-store";
 import styles from "./themeToggle.module.css";
 
 const HINT_KEY = "lights-hint-seen";
@@ -53,17 +53,16 @@ export default function ThemeToggle() {
   const hitRef = useRef<SVGCircleElement>(null);
   const dummyRef = useRef<SVGGElement>(null);
   const dummyCordRef = useRef<SVGLineElement>(null);
-  const bulbRef = useRef<SVGSVGElement>(null);
   const [hintWanted, setHintWanted] = useState(false);
   const theme = useTheme();
   const pathname = usePathname();
   // The "pull the cord" tip is for first visits to the home page.
   const showHint = hintWanted && pathname === "/";
 
-  /** Flip the lights; the reveal spreads out from the bulb. */
+  /** Flip the lights, with the switch's click, right away. */
   const flip = useCallback(() => {
     playClick();
-    toggleTheme(originOf(bulbRef.current));
+    toggleTheme();
     setHintWanted(false);
     try {
       localStorage.setItem(HINT_KEY, "1");
@@ -129,7 +128,6 @@ export default function ThemeToggle() {
           const cordTimeline = gsap.timeline({
             paused: true,
             onStart: () => {
-              flip();
               gsap.set([DUMMY, HIT], { display: "none" });
               gsap.set(CORDS[0], { display: "block" });
             },
@@ -151,8 +149,16 @@ export default function ThemeToggle() {
             );
           }
 
-          const pull = () => {
+          /** The cord springs back with a wiggle (the lights have already flipped). */
+          const wiggle = () => {
             if (!cordTimeline.isActive()) cordTimeline.restart();
+          };
+
+          /** Tap, L key or the hidden switch: flip first, then animate. */
+          const pull = () => {
+            if (cordTimeline.isActive()) return;
+            flip();
+            wiggle();
           };
 
           let startX = 0;
@@ -164,6 +170,9 @@ export default function ThemeToggle() {
             // pointerX/Y work the same for mouse, pen and touch.
             onPress: function (this: Draggable) {
               holdSelection();
+              // Wake audio inside the gesture so the click can play on release.
+              primeAudio();
+              playTick();
               startX = this.pointerX;
               startY = this.pointerY;
             },
@@ -172,12 +181,14 @@ export default function ThemeToggle() {
             },
             onRelease: function (this: Draggable) {
               releaseSelection();
-              const travelled = Math.hypot(this.pointerX - startX, this.pointerY - startY);
+              const pulled = Math.hypot(this.pointerX - startX, this.pointerY - startY) > 50;
+              // Switch on release itself: no waiting for the cord to settle.
+              if (pulled) flip();
               gsap.to(DUMMY_CORD, {
                 attr: { x2: ENDX, y2: ENDY },
                 duration: CORD_DURATION,
                 onComplete: () => {
-                  if (travelled > 50) pull();
+                  if (pulled) wiggle();
                   else reset();
                 },
               });
@@ -289,7 +300,6 @@ export default function ThemeToggle() {
       </svg>
 
       <svg
-        ref={bulbRef}
         aria-hidden="true"
         className={cx(styles.bulb, "animate-drop-in [animation-delay:500ms] [animation-duration:1000ms]")}
         xmlns="http://www.w3.org/2000/svg"
